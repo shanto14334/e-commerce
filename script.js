@@ -579,7 +579,7 @@ async function loadFilterCategories() {
     const allowedCategoryNames = ["Gadgets", "Electronics item", "Watch", "Global Produtc", "Kids Zone"];
 
     try {
-        const res = await fetch('http://localhost:3000/categories');
+        const res = await fetch('/categories');
         if(res.ok) {
             const result = await res.json();
             const categories = result.data || result;
