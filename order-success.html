@@ -403,30 +403,40 @@ if (order.status === 'Pending') {
 
             container.innerHTML = html;
         }
-function cancelOrder(orderId) {
+async function cancelOrder(orderId) {
     if (!confirm("Are you sure you want to cancel this order?")) return;
 
-    // ১. লোকাল স্টোরেজ থেকে অর্ডার লিস্ট নেওয়া
-    let orders = JSON.parse(localStorage.getItem('orders')) || [];
-    
-    // ২. নির্দিষ্ট অর্ডার খুঁজে স্ট্যাটাস আপডেট করা
-    const orderIndex = orders.findIndex(o => o.id === orderId);
-    if (orderIndex > -1) {
-        orders[orderIndex].status = 'Cancelled'; // স্ট্যাটাস আপডেট
-        localStorage.setItem('orders', JSON.stringify(orders));
-        
-        // ৩. last_order ডাটাও আপডেট করা (যাতে order-success পেজে নতুন স্ট্যাটাস দেখায়)
-        let lastOrder = JSON.parse(localStorage.getItem('last_order'));
-        if (lastOrder && lastOrder.id === orderId) {
-            lastOrder.status = 'Cancelled';
-            localStorage.setItem('last_order', JSON.stringify(lastOrder));
+    try {
+        // 🎯 সার্ভারে স্ট্যাটাস আপডেট
+        const response = await fetch(`http://localhost:3000/admin/orders/${orderId}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'Cancelled' })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            alert(result.error || "Failed to cancel order on server.");
+            return;
         }
 
-        // ৪. UI রিফ্রেশ
-        loadOrderDetails(); 
+        // 🎯 লোকাল স্টোরেজেও আপডেট
+        let orders = JSON.parse(localStorage.getItem('orders')) || [];
+        const orderIndex = orders.findIndex(o => 
+            String(o.id) === String(orderId) || String(o.order_id) === String(orderId)
+        );
+        if (orderIndex > -1) {
+            orders[orderIndex].status = 'Cancelled';
+            localStorage.setItem('orders', JSON.stringify(orders));
+        }
+
         alert("Order cancelled successfully.");
-    } else {
-        alert("Order not found!");
+        loadOrderDetails();
+
+    } catch (error) {
+        console.error("Cancel Order Error:", error);
+        alert("Network error. Could not cancel order.");
     }
 }
         // পেজ লোডে অর্ডার ডিটেইলস লোড
