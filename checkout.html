@@ -651,7 +651,7 @@ async function placeOrder() {
         };
         
         // 🎯 ২. সার্ভারে পাঠানো (একই ডাটা)
-        const orderRes = await fetch('http://localhost:3000/orders', {
+        const orderRes = await fetch('/orders', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(newOrder) // 🎯 পুরো newOrder সার্ভারে যাচ্ছে
