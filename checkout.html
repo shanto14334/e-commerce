@@ -521,7 +521,7 @@ function updateGrandTotal() {
 async function loadPaymentMethods() {
     const container = document.getElementById('paymentMethods');
     try {
-        const response = await fetch('http://localhost:3000/payment-methods');
+        const response = await fetch('/payment-methods');
         if(response.ok) {
             const result = await response.json();
             const methods = result.data || result;
