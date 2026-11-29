@@ -729,12 +729,12 @@ function updateProductMeta(product) {
     setMeta('name', 'description', cleanDesc);
 
     // 🎯 Open Graph (Facebook, WhatsApp, LinkedIn এর জন্য)
-    setMeta('property', 'og:title', `${product.name} - NextShop`);
+    setMeta('property', 'og:title', `${product.name} - Kankrit Gadgets`);
     setMeta('property', 'og:description', cleanDesc);
     setMeta('property', 'og:image', imageUrl);
     setMeta('property', 'og:url', productUrl);
     setMeta('property', 'og:type', 'product');
-    setMeta('property', 'og:site_name', 'NextShop');
+    setMeta('property', 'og:site_name', 'Kankrit Gadgets');
 
     // 🎯 Product Price (Open Graph)
     setMeta('property', 'product:price:amount', price);
@@ -742,7 +742,7 @@ function updateProductMeta(product) {
 
     // 🎯 Twitter Card
     setMeta('name', 'twitter:card', 'summary_large_image');
-    setMeta('name', 'twitter:title', `${product.name} - NextShop`);
+    setMeta('name', 'twitter:title', `${product.name} - Kankrit gadgets`);
     setMeta('name', 'twitter:description', cleanDesc);
     setMeta('name', 'twitter:image', imageUrl);
 
@@ -857,7 +857,7 @@ async function loadRelatedPage(page) {
     }
     
     try {
-        const response = await fetch(`http://localhost:3000/products/${relatedCurrentProductId}/related?page=${page}`);
+        const response = await fetch(`/products/${relatedCurrentProductId}/related?page=${page}`);
         
         if (response.ok) {
             const result = await response.json();
