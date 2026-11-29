@@ -150,23 +150,50 @@
 
     <script>
         // 🎯 অ্যাডমিন পাসওয়ার্ড
-        const ADMIN_PASSWORD = "admin123"; // আপনার পাসওয়ার্ড এখানে দিন
+        // 🎯 অ্যাডমিন লগইন (সার্ভারের মাধ্যমে)
+async function login() {
+    const password = document.getElementById('adminPassword').value;
+    const loginBtn = document.querySelector('.login-box button');
+    
+    if (!password) {
+        document.getElementById('loginError').innerText = "Please enter a password!";
+        return;
+    }
 
-        // 🎯 লগইন চেক
-        function login() {
-            const password = document.getElementById('adminPassword').value;
-            if (password === ADMIN_PASSWORD) {
-                sessionStorage.setItem('adminLoggedIn', 'true');
-                showDashboard();
-            } else {
-                document.getElementById('loginError').innerText = "Invalid password!";
-            }
-        }
+    // লোডিং স্টেট
+    loginBtn.disabled = true;
+    loginBtn.innerText = 'Logging in...';
+    document.getElementById('loginError').innerText = '';
 
-        function logout() {
-            sessionStorage.removeItem('adminLoggedIn');
-            window.location.reload();
+    try {
+        const response = await fetch('http://localhost:3000/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+            sessionStorage.setItem('adminLoggedIn', 'true');
+            showDashboard();
+        } else {
+            document.getElementById('loginError').innerText = data.message || "Invalid password!";
         }
+    } catch (error) {
+        console.error("Login Error:", error);
+        document.getElementById('loginError').innerText = "Network error. Please try again.";
+    } finally {
+        loginBtn.disabled = false;
+        loginBtn.innerText = 'Login';
+    }
+}
+
+// 🎯 লগআউট
+function logout() {
+    sessionStorage.removeItem('adminLoggedIn');
+    window.location.reload();
+}
 
         function showDashboard() {
             document.getElementById('loginScreen').style.display = 'none';
