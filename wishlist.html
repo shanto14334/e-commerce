@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Wishlist - NextShop</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { 
+            --primary-color: #4a3aff; --text-dark: #333; --text-light: #777; 
+            --bg-gray: #f5f6f8; --border-color: #e0e0e0; --red-badge: #ff4757; 
+            --success-color: #28a745;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Hind Siliguri', sans-serif; background: #fff; max-width: 480px; margin: 0 auto; padding-bottom: 150px; }
+        
+.header { 
+    display: flex; 
+    align-items: center; 
+    padding: 15px; 
+    border-bottom: 1px solid var(--border-color); 
+    position: sticky; 
+    top: 0; 
+    background: #fff; 
+    z-index: 100; 
+    gap: 10px; /* আইকনগুলোর মাঝে দূরত্ব */
+}
+
+.back-btn { 
+    font-size: 20px; 
+    color: var(--text-dark); 
+    text-decoration: none; 
+}
+
+.header-title { 
+    font-size: 16px; 
+    font-weight: 600; 
+    /* flex: 1; HTML-এ ইনলাইন দেওয়া হয়েছে */
+}
+
+/* 🎯 Cart Icon */
+.cart-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-dark);
+    position: relative; /* ব্যাজ পজিশনিংয়ের জন্য */
+}
+        .wishlist-container { padding: 15px; }
+        
+        .wishlist-item {
+            display: flex; gap: 12px; padding: 12px; border: 1px solid var(--border-color);
+            border-radius: 10px; margin-bottom: 12px; position: relative;
+        }
+        .wishlist-item img { width: 75px; height: 75px; object-fit: cover; border-radius: 8px; }
+        .item-details { flex: 1; display: flex; flex-direction: column; }
+        .item-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .item-price { font-size: 14px; font-weight: 700; color: var(--primary-color); margin-bottom: 6px; }
+        
+        /* 🎯 Variant Selection */
+        .variant-section { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+        .variant-btn {
+            padding: 3px 8px; border: 1px solid var(--border-color); background: #fff;
+            border-radius: 4px; font-size: 10px; cursor: pointer; transition: 0.2s;
+            font-family: 'Hind Siliguri', sans-serif;
+        }
+        .variant-btn.active { border-color: var(--primary-color); background: #f0f4ff; color: var(--primary-color); font-weight: 700; }
+        .variant-btn.disabled { opacity: 0.5; cursor: not-allowed; text-decoration: line-through; }
+
+        /* 🎯 Quantity & Action Row */
+        .action-row { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; }
+        
+        .qty-controls {
+            display: flex; align-items: center; border: 1px solid var(--border-color);
+            border-radius: 5px; overflow: hidden;
+        }
+        .qty-controls button { background: var(--bg-gray); border: none; padding: 3px 10px; cursor: pointer; font-weight: 700; color: var(--text-dark); }
+        .qty-controls input { width: 30px; border: none; text-align: center; font-size: 13px; outline: none; font-weight: 600; }
+
+        .item-buttons { display: flex; gap: 6px; }
+        .add-to-cart-btn {
+            background: var(--primary-color); color: #fff; border: none;
+            padding: 6px 10px; border-radius: 5px; font-size: 11px;
+            font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px;
+        }
+        .remove-btn { 
+            background: #fff; color: var(--red-badge); border: 1px solid var(--red-badge); 
+            padding: 6px 8px; border-radius: 5px; font-size: 11px; cursor: pointer; 
+        }
+        
+        .empty-msg { text-align: center; padding: 50px 20px; color: var(--text-light); }
+        .empty-msg i { font-size: 50px; color: #ccc; margin-bottom: 15px; }
+
+        /* 🎯 Bottom Fixed Actions */
+        .bottom-actions {
+            position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%);
+            width: 100%; max-width: 480px; background: #fff;
+            padding: 12px 15px; border-top: 1px solid var(--border-color);
+            display: flex; gap: 10px; z-index: 100;
+        }
+        .add-all-btn {
+            flex: 1; background: var(--primary-color); color: #fff;
+            border: none; padding: 12px; border-radius: 8px;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            display: flex; justify-content: center; align-items: center; gap: 6px;
+        }
+        .remove-all-btn {
+            flex: 1; background: #fff; color: var(--red-badge);
+            border: 1px solid var(--red-badge); padding: 12px; border-radius: 8px;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            display: flex; justify-content: center; align-items: center; gap: 6px;
+        }
+                /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            max-width: 480px;
+            background: #fff;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            border-top: 1px solid var(--border-color);
+            z-index: 100;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-light);
+            text-decoration: none;
+            font-size: 12px;
+            position: relative;
+        }
+
+        .nav-item i {
+            font-size: 20px;
+            margin-bottom: 3px;
+        }
+
+        .nav-item.active {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .nav-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--red-badge);
+            color: #fff;
+            font-size: 9px;
+            padding: 2px 5px;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body>
+
+<header class="header">
+<a href="javascript:void(0)" class="back-btn" onclick="goBack()">
+    <i class="fa-solid fa-arrow-left"></i>
+</a>
+    <div class="header-title" style="flex: 1;">My Wishlist</div>
+</header>
+    <div class="wishlist-container" id="wishlistContainer">
+        <!-- JS দিয়ে উইশলিস্ট লোড হবে -->
+    </div>
+
+    <!-- 🎯 Bottom Fixed Buttons -->
+    <div class="bottom-actions" id="bottomActions" style="display: none;">
+        <button class="add-all-btn" onclick="addAllToCart()">
+            <i class="fa-solid fa-cart-plus"></i> Add All to Cart
+        </button>
+        <button class="remove-all-btn" onclick="removeAllFromWishlist()">
+            <i class="fa-solid fa-trash"></i> Remove All
+        </button>
+    </div>
+    <nav class="bottom-nav">
+        <a href="index.html" class="nav-item">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+<a href="wishlist.html" class="nav-item active" style="position: relative;">
+    <i class="fa-regular fa-heart"></i>
+    <span>Wishlist</span>
+    <!-- 🎯 কাউন্ট ব্যাজ -->
+    <span class="nav-badge" id="wishlistBadge" style="display: none;">0</span>
+</a>
+        <a href="cart.html" class="nav-item">
+            <i class="fa-solid fa-cart-shopping"></i>
+            <span>Cart</span>
+            <span class="nav-badge" id="cartBadge">0</span>
+        </a>
+        <a href="Myorders.html" class="nav-item">
+            <i class="fa-regular fa-user"></i>
+            <span>Account</span>
+        </a>
+    </nav>
+    <script>
+        // 🎯 গ্লোবাল অবজেক্ট: প্রতিটি প্রোডাক্টের সিলেক্ট করা ভ্যারিয়েন্ট এবং কোয়ান্টিটি ট্র্যাক করার জন্য
+        window.selectedVariants = {};
+        window.selectedQuantities = {};
+        function goBack() {
+    if (window.history.length > 1) {
+        window.history.back(); // এক ধাপ পেছনে যাবে
+    } else {
+        window.location.href = 'index.html'; // হিস্ট্রি না থাকলে হোমে যাবে
+    }
+}
+        function loadWishlist() {
+            const container = document.getElementById('wishlistContainer');
+            const bottomActions = document.getElementById('bottomActions');
+            const wishlist = JSON.parse(localStorage.getItem('wishlist')) || [];
+
+            if (wishlist.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-msg">
+                        <i class="fa-regular fa-heart"></i>
+                        <p>Your wishlist is empty!</p>
+                    </div>
+                `;
+                bottomActions.style.display = 'none';
+                return;
+            }
+
+            bottomActions.style.display = 'flex';
+
+            let html = '';
+            wishlist.forEach(product => {
+                // 🎯 ডিফল্ট ভ্যালু সেট (যদি আগে থেকে না থাকে)
+                if (!window.selectedVariants[product.id] && product.variants && product.variants.length > 0) {
+                    window.selectedVariants[product.id] = product.variants[0].name;
+                }
+                if (!window.selectedQuantities[product.id]) {
+                    window.selectedQuantities[product.id] = 1;
+                }
+
+                // 🎯 ভ্যারিয়েন্ট বাটন
+                let variantHTML = '';
+                if (product.variants && product.variants.length > 1) {
+                    let btnHTML = '';
+                    const currentSelected = window.selectedVariants[product.id];
+
+                    product.variants.forEach(v => {
+                        const isActive = (v.name === currentSelected) ? 'active' : '';
+                        const isOutOfStock = v.quantity <= 0;
+                        const disabledClass = isOutOfStock ? 'disabled' : '';
+                        const disabledAttr = isOutOfStock ? 'disabled' : '';
+
+                        btnHTML += `
+                            <button class="variant-btn ${isActive} ${disabledClass}" 
+                                    ${disabledAttr}
+                                    onclick="selectWishlistVariant(${product.id}, '${v.name}', this)">
+                                ${v.name}
+                            </button>
+                        `;
+                    });
+                    variantHTML = `<div class="variant-section">${btnHTML}</div>`;
+                }
+
+                const itemPrice = product.has_discount ? product.discounted_price : product.base_price;
+                const currentQty = window.selectedQuantities[product.id];
+
+                html += `
+                    <div class="wishlist-item">
+                        <img src="https://merrono.com/${product.thumbnail}" alt="${product.name}">
+                        <div class="item-details">
+                            <div class="item-title">${product.name}</div>
+                            <div class="item-price">৳${itemPrice}</div>
+                            ${variantHTML}
+                            
+                            <!-- 🎯 Quantity & Buttons -->
+                            <div class="action-row">
+                                <div class="qty-controls">
+                                    <button onclick="changeWishlistQty(${product.id}, -1)">-</button>
+                                    <input type="number" value="${currentQty}" readonly id="qty-${product.id}">
+                                    <button onclick="changeWishlistQty(${product.id}, 1)">+</button>
+                                </div>
+                                <div class="item-buttons">
+                                    <button class="add-to-cart-btn" onclick="addSingleToCart(${product.id})">
+                                        <i class="fa-solid fa-cart-plus"></i> Add
+                                    </button>
+                                    <button class="remove-btn" onclick="removeFromWishlist(${product.id})">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        // 🎯 ভ্যারিয়েন্ট সিলেক্ট
+        function selectWishlistVariant(productId, variantName, element) {
+            const parent = element.closest('.wishlist-item');
+            parent.querySelectorAll('.variant-btn').forEach(btn => btn.classList.remove('active'));
+            element.classList.add('active');
+            window.selectedVariants[productId] = variantName;
+        }
+
+        // 🎯 কোয়ান্টিটি পরিবর্তন
+        function changeWishlistQty(productId, amount) {
+            let currentQty = window.selectedQuantities[productId] || 1;
+            let newQty = currentQty + amount;
+            if (newQty < 1) newQty = 1; // ১ এর নিচে নামবে না
+            
+            window.selectedQuantities[productId] = newQty;
+            document.getElementById(`qty-${productId}`).value = newQty;
+        }
+
+        // 🎯 একটি প্রোডাক্ট কার্টে যোগ
+        function addSingleToCart(productId) {
+            const wishlist = JSON.parse(localStorage.getItem('wishlist')) || [];
+            const product = wishlist.find(item => item.id === productId);
+            if (!product) return;
+
+            const variant = window.selectedVariants[productId] || "none";
+            const qty = window.selectedQuantities[productId] || 1;
+            
+            addToCart(product, variant, qty);
+            
+            // 🎯 কার্টে যোগ করার পর উইশলিস্ট থেকে রিমুভ (ঐচ্ছিক)
+            // removeFromWishlist(productId); // চাইলে আনকমেন্ট করুন
+        }
+
+        // 🎯 সব প্রোডাক্ট কার্টে যোগ এবং উইশলিস্ট খালি করা
+        function addAllToCart() {
+            const wishlist = JSON.parse(localStorage.getItem('wishlist')) || [];
+            if (wishlist.length === 0) return;
+
+            let count = 0;
+            wishlist.forEach(product => {
+                const variant = window.selectedVariants[product.id] || "none";
+                const qty = window.selectedQuantities[product.id] || 1;
+                addToCart(product, variant, qty, true); // true = silent
+                count++;
+            });
+
+            // 🎯 উইশলিস্ট খালি করা
+            localStorage.removeItem('wishlist');
+            window.selectedVariants = {};
+            window.selectedQuantities = {};
+
+            alert(`${count} products added to cart and wishlist cleared!`);
+            loadWishlist(); // UI রিফ্রেশ
+            updateWishlistBadge(); // ব্যাজ আপডেট
+            if (typeof updateCartBadge === 'function') updateCartBadge();
+        }
+
+        // 🎯 কার্টে যোগ করার ফাংশন
+        function addToCart(product, variant = "none", qty = 1, silent = false) {
+            let cartData = JSON.parse(localStorage.getItem('cart'));
+            let cart = Array.isArray(cartData) ? cartData : []; 
+
+            const existingItemIndex = cart.findIndex(
+                item => item.id === product.id && item.selectvariant === variant
+            );
+
+            if (existingItemIndex > -1) {
+                cart[existingItemIndex].quantity += qty;
+            } else {
+                cart.push({
+                    ...product,
+                    selectvariant: variant,
+                    quantity: qty
+                });
+            }
+
+            localStorage.setItem('cart', JSON.stringify(cart));
+            if (typeof updateCartBadge === 'function') updateCartBadge();
+            
+            if (!silent) {
+                alert(`"${product.name}" (Qty: ${qty}) added to cart!`);
+            }
+        }
+
+        // 🎯 উইশলিস্ট থেকে একক প্রোডাক্ট রিমুভ
+        function removeFromWishlist(productId) {
+            let wishlist = JSON.parse(localStorage.getItem('wishlist')) || [];
+            wishlist = wishlist.filter(item => item.id !== productId);
+            localStorage.setItem('wishlist', JSON.stringify(wishlist));
+            
+            delete window.selectedVariants[productId];
+            delete window.selectedQuantities[productId];
+            updateCartBadge();
+            loadWishlist();
+            updateWishlistBadge();
+        }
+
+        // 🎯 সব রিমুভ
+        function removeAllFromWishlist() {
+            if (!confirm("Are you sure you want to remove all items from your wishlist?")) return;
+            localStorage.removeItem('wishlist');
+            window.selectedVariants = {};
+            window.selectedQuantities = {};
+            updateCartBadge();
+            loadWishlist();
+            updateWishlistBadge();
+        }
+
+        // 🎯 উইশলিস্ট কাউন্ট আপডেট
+        function updateWishlistBadge() {
+            const wishlist = JSON.parse(localStorage.getItem('wishlist')) || [];
+            const badge = document.getElementById('wishlistBadge');
+            if (badge) {
+                if (wishlist.length > 0) {
+                    badge.innerText = wishlist.length;
+                    badge.style.display = 'block';
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+        }
+function updateCartBadge() {
+    let cartData = JSON.parse(localStorage.getItem('cart'));
+    
+    // 🎯 এখানেও চেক করা: ডাটা অ্যারে না হলে খালি অ্যারে নেওয়া
+    let cart = Array.isArray(cartData) ? cartData : [];
+
+    // মোট কোয়ান্টিটি হিসাব
+    const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+    // সব কার্ট ব্যাজ আপডেট করা
+    const  badge =  document.querySelector("#cartBadge");
+        if (totalItems > 0) {
+            badge.innerText = totalItems;
+            badge.style.display = 'block';
+        } else {
+            badge.style.display = 'none';
+        }
+}
+        document.addEventListener('DOMContentLoaded', () => {
+            updateCartBadge();
+            updateWishlistBadge();
+        });
+
+        // পেজ লোড
+        loadWishlist();
+    </script>
+</body>
+</html>
