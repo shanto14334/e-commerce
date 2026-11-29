@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Successful - NextShop</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-color: #4a3aff;
+            --text-dark: #333;
+            --text-light: #777;
+            --bg-gray: #f5f6f8;
+            --border-color: #e0e0e0;
+            --success-color: #28a745;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Hind Siliguri', sans-serif;
+            background: var(--bg-gray);
+            color: var(--text-dark);
+            max-width: 480px;
+            margin: 0 auto;
+            padding-bottom: 30px;
+        }
+
+        /* Success Header */
+        .success-header {
+            background: #fff;
+            text-align: center;
+            padding: 40px 20px 30px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .status-info { background: #d1ecf1; color: #0c5460; }     /* Pending */
+.status-success { background: #d4edda; color: #155724; }  /* Confirmed */
+.status-danger { background: #f8d7da; color: #721c24; }   /* Cancelled */
+        .success-icon {
+            width: 80px;
+            height: 80px;
+            background: #d4edda;
+            color: var(--success-color);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 40px;
+            margin: 0 auto 20px;
+            animation: scaleIn 0.5s ease-out;
+        }
+        @keyframes scaleIn {
+            0% { transform: scale(0); }
+            80% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .success-title {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--success-color);
+        }
+        .success-message {
+            font-size: 14px;
+            color: var(--text-light);
+            line-height: 1.5;
+        }
+.danger { color: #ff4757; font-weight: 600; }
+.success { color: #28a745; font-weight: 600; }
+        /* Order Details */
+        .container {
+            padding: 20px 15px;
+        }
+        .section-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .section-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .section-title i { color: var(--primary-color); }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        .detail-row span:first-child { color: var(--text-light); }
+        .detail-row span:last-child { font-weight: 500; }
+        
+        .detail-row.total {
+            border-top: 1px solid var(--border-color);
+            padding-top: 10px;
+            margin-top: 10px;
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--primary-color);
+        }
+
+        /* Ordered Items */
+        .ordered-item {
+            display: flex;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .ordered-item:last-child { border-bottom: none; }
+        .ordered-item img {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+        .item-info { flex: 1; }
+        .item-name { font-size: 13px; font-weight: 500; margin-bottom: 3px; }
+        .item-meta { font-size: 12px; color: var(--text-light); }
+        .item-price { font-size: 13px; font-weight: 700; color: var(--primary-color); }
+
+        /* Action Buttons */
+        .action-buttons {
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .continue-btn {
+            width: 100%;
+            background: var(--primary-color);
+            color: #fff;
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+        .continue-btn:hover { background: #3b2ee6; }
+        
+        .view-orders-btn {
+            width: 100%;
+            background: #fff;
+            color: var(--text-dark);
+            border: 1px solid var(--border-color);
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+        }
+
+        /* Loader */
+        .loader {
+            text-align: center;
+            padding: 50px;
+            color: var(--text-light);
+        }
+        .status-pending { background: #fff3cd; color: #856404; }
+.status-confirmed { background: #d4edda; color: #155724; }
+.status-ontheway { background: #cce5ff; color: #004085; }
+.status-delivered { background: #d1e7dd; color: #0f5132; }
+.status-cancelled { background: #f8d7da; color: #721c24; }
+   .status-badge {
+    font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px;
+    text-transform: uppercase;
+}
+    </style>
+</head>
+<body>
+
+    <!-- Success Header -->
+
+
+    <div class="container" id="orderDetailsContainer">
+        <div class="loader"><i class="fa-solid fa-spinner fa-spin"></i> Loading order details...</div>
+    </div>
+
+    <script>
+        // URL থেকে order id বের করা
+        const urlParams = new URLSearchParams(window.location.search);
+        const orderId = urlParams.get('id');
+
+        // 🎯 লোকাল স্টোরেজ থেকে সর্বশেষ অর্ডার ডাটা নেওয়া
+        // (যেহেতু আমরা অর্ডার প্লেস করার সময় লোকাল স্টোরেজে অর্ডার ডাটা সেভ করতে পারি)
+        
+async function loadOrderDetails() {
+    const container = document.getElementById('orderDetailsContainer');
+    
+    // URL থেকে order id নেওয়া
+    const urlParams = new URLSearchParams(window.location.search);
+    const orderId = urlParams.get('id');
+    
+    if (!orderId) {
+        container.innerHTML = `<div style="text-align:center; padding:50px; color:var(--text-light);">
+            <i class="fa-solid fa-receipt" style="font-size: 40px; margin-bottom: 15px; color: #ccc;"></i>
+            <p>Order ID not found!</p>
+            <a href="Myorders.html" style="color:var(--primary-color);">Back to Orders</a>
+        </div>`;
+        return;
+    }
+    
+    // 🎯 লোডিং স্টেট
+    container.innerHTML = `<div style="text-align:center; padding:40px; color:var(--text-light);">
+        <i class="fa-solid fa-spinner fa-spin" style="font-size:30px;"></i>
+        <p style="margin-top:10px;">Loading order details...</p>
+    </div>`;
+    
+    try {
+        // 🎯 সার্ভার থেকে অর্ডার লোড (স্ট্যাটাস আপডেট পেতে)
+        const response = await fetch('http://localhost:3000/admin/orders');
+        
+        if (!response.ok) {
+            throw new Error("Failed to fetch orders from server");
+        }
+        
+        const result = await response.json();
+        const serverOrders = result.data || [];
+        
+        // 🎯 URL-এর id দিয়ে নির্দিষ্ট অর্ডার খোঁজা
+        const order = serverOrders.find(o =>
+            String(o.id) === String(orderId) || String(o.order_id) === String(orderId)
+        );
+        
+        if (!order) {
+            // 🎯 সার্ভারে না থাকলে লোকাল স্টোরেজে চেক
+            let localOrders = JSON.parse(localStorage.getItem('orders')) || [];
+            const localOrder = localOrders.find(o =>
+                String(o.id) === String(orderId) || String(o.order_id) === String(orderId)
+            );
+            
+            if (localOrder) {
+                renderOrder(localOrder);
+                return;
+            }
+            
+            container.innerHTML = `<div style="text-align:center; padding:50px; color:var(--text-light);">
+                <i class="fa-solid fa-exclamation-triangle" style="font-size: 40px; margin-bottom: 15px; color: #ff4757;"></i>
+                <p>Order not found!</p>
+                <a href="Myorders.html" style="color:var(--primary-color);">Back to Orders</a>
+            </div>`;
+            return;
+        }
+        
+        // 🎯 অর্ডার পাওয়া গেলে রেন্ডার করা
+        renderOrder(order);
+        
+    } catch (error) {
+        console.error("Error loading order details:", error);
+        
+        // 🎯 সার্ভারে সমস্যা হলে লোকাল স্টোরেজ থেকে চেষ্টা
+        let localOrders = JSON.parse(localStorage.getItem('orders')) || [];
+        const localOrder = localOrders.find(o =>
+            String(o.id) === String(orderId) || String(o.order_id) === String(orderId)
+        );
+        
+        if (localOrder) {
+            renderOrder(localOrder);
+        } else {
+            container.innerHTML = `<div style="text-align:center; padding:50px; color:var(--text-light);">
+                <i class="fa-solid fa-exclamation-triangle" style="font-size: 40px; margin-bottom: 15px; color: #ff4757;"></i>
+                <p>Failed to load order details. Please try again.</p>
+                <button onclick="loadOrderDetails()" style="margin-top:10px; padding:8px 20px; background:var(--primary-color); color:#fff; border:none; border-radius:6px; cursor:pointer;">Retry</button>
+            </div>`;
+        }
+    }
+}
+
+        function renderOrder(order) {
+            const container = document.getElementById('orderDetailsContainer');
+            
+            let itemsHTML = '';
+            if (order.items && order.items.length > 0) {
+                order.items.forEach(item => {
+                    const imgUrl = item.thumbnail ? `https://merrono.com/${item.thumbnail}` : 'https://via.placeholder.com/50';
+                    const price = item.has_discount ? item.discounted_price : item.base_price;
+                    const variantText = (item.selectvariant && item.selectvariant !== 'none') 
+                                        ? ` (${item.selectvariant})` : '';
+                    
+                    itemsHTML += `
+                        <div class="ordered-item">
+                            <img src="${imgUrl}" alt="${item.name}">
+                            <div class="item-info">
+                                <div class="item-name">${item.name}${variantText}</div>
+                                <div class="item-meta">Qty: ${item.quantity} × ৳${price}</div>
+                            </div>
+                            <div class="item-price">৳${price * item.quantity}</div>
+                        </div>
+                    `;
+                });
+            } else {
+                itemsHTML = '<p style="text-align:center; color:var(--text-light); font-size:13px;">No items found.</p>';
+            }
+
+let statusColor = "status-success"; // ডিফল্ট
+
+if (order.status === 'Pending') {
+    statusColor = "status-info";
+} else if (order.status === 'Cancelled') {
+    statusColor = "status-danger";
+} else if (order.status === 'Confirmed') {
+    statusColor = "success";
+}
+
+            const html = `
+<!-- Order Info -->
+                <div class="section-card">
+                    <div class="section-title" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span><i class="fa-solid fa-receipt"></i> Order Information</span>
+                        <!-- 🎯 Cancel Order Button (শুধু Pending হলে দেখাবে) -->
+                        ${order.status === 'Pending' ? `
+                            <button class="cancel-order-btn" onclick="cancelOrder('${order.id}')" style="background: #ff4757; color: #fff; border: none; padding: 5px 10px; border-radius: 5px; font-size: 12px; cursor: pointer;">
+                                <i class="fa-solid fa-times"></i> Cancel
+                            </button>
+                        ` : ''}
+                    </div>
+                    <div class="detail-row">
+                        <span>Order ID</span>
+                        <span>#${order.id}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>Date</span>
+                        <span>${order.date}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>Payment Method</span>
+                        <span>${order.payment_method}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>Status</span>
+                        <span class="${statusColor}">${order.status}</span>
+                    </div>           
+                </div>
+
+                <!-- Shipping Info -->
+                <div class="section-card">
+                    <div class="section-title"><i class="fa-solid fa-location-dot"></i> Shipping Details</div>
+                <div class="detail-row">
+    <span>Name</span>
+    <span>${order.customer.name || 'N/A'}</span>
+</div>    
+                    <div class="detail-row">
+                        <span>Phone</span>
+                        <span>${order.customer.phone}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>Address</span>
+                        <span style="text-align:right; max-width:60%;">${order.customer.address}</span>
+                    </div>
+                </div>
+
+                <!-- Ordered Items -->
+                <div class="section-card">
+                    <div class="section-title"><i class="fa-solid fa-bag-shopping"></i> Ordered Items</div>
+                    ${itemsHTML}
+                </div>
+
+                <!-- Payment Summary -->
+                <div class="section-card">
+                    <div class="section-title"><i class="fa-solid fa-money-bill-wave"></i> Payment Summary</div>
+                    <div class="detail-row">
+                        <span>Subtotal</span>
+                        <span>৳${order.subtotal}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>Shipping</span>
+                        <span>৳${order.shipping}</span>
+                    </div>
+                    <div class="detail-row total">
+                        <span>Total</span>
+                        <span>৳${order.total}</span>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="action-buttons">
+                    <a href="index.html" class="continue-btn">
+                        <i class="fa-solid fa-bag-shopping"></i> Continue Shopping
+                    </a>
+                    <a href="Myorders.html" class="view-orders-btn">
+                        View My Orders
+                    </a>
+                </div>
+            `;
+
+            container.innerHTML = html;
+        }
+function cancelOrder(orderId) {
+    if (!confirm("Are you sure you want to cancel this order?")) return;
+
+    // ১. লোকাল স্টোরেজ থেকে অর্ডার লিস্ট নেওয়া
+    let orders = JSON.parse(localStorage.getItem('orders')) || [];
+    
+    // ২. নির্দিষ্ট অর্ডার খুঁজে স্ট্যাটাস আপডেট করা
+    const orderIndex = orders.findIndex(o => o.id === orderId);
+    if (orderIndex > -1) {
+        orders[orderIndex].status = 'Cancelled'; // স্ট্যাটাস আপডেট
+        localStorage.setItem('orders', JSON.stringify(orders));
+        
+        // ৩. last_order ডাটাও আপডেট করা (যাতে order-success পেজে নতুন স্ট্যাটাস দেখায়)
+        let lastOrder = JSON.parse(localStorage.getItem('last_order'));
+        if (lastOrder && lastOrder.id === orderId) {
+            lastOrder.status = 'Cancelled';
+            localStorage.setItem('last_order', JSON.stringify(lastOrder));
+        }
+
+        // ৪. UI রিফ্রেশ
+        loadOrderDetails(); 
+        alert("Order cancelled successfully.");
+    } else {
+        alert("Order not found!");
+    }
+}
+        // পেজ লোডে অর্ডার ডিটেইলস লোড
+        loadOrderDetails();
+    </script>
+</body>
+</html>

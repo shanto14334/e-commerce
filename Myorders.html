@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Orders - NextShop</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-color: #4a3aff;
+            --text-dark: #333;
+            --text-light: #777;
+            --bg-gray: #f5f6f8;
+            --border-color: #e0e0e0;
+            --success-color: #28a745;
+            --danger-color: #ff4757;
+            --red-badge: #ff4757; 
+           
+            --warning-color: #ff9800;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Hind Siliguri', sans-serif;
+            background: var(--bg-gray);
+            color: var(--text-dark);
+            max-width: 480px;
+            margin: 0 auto;
+            padding-bottom: 30px;
+        }
+
+        /* Header */
+        .header {
+            display: flex; align-items: center; padding: 15px;
+            background: #fff; position: sticky; top: 0; z-index: 100;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .back-btn { font-size: 20px; color: var(--text-dark); margin-right: 15px; text-decoration: none; }
+        .header-title { font-size: 16px; font-weight: 600; }
+
+        .container { padding: 15px; }
+
+        /* Order Card */
+        .order-card {
+            background: #fff; border-radius: 10px; padding: 15px;
+            margin-bottom: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            cursor: pointer; transition: 0.2s;
+            border: 1px solid transparent;
+        }
+        .order-card:hover {
+            border-color: var(--primary-color);
+            transform: translateY(-2px);
+        }
+
+        .order-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 12px; padding-bottom: 10px;
+            border-bottom: 1px dashed var(--border-color);
+        }
+        .order-id { font-size: 14px; font-weight: 700; color: var(--text-dark); }
+        .order-date { font-size: 11px; color: var(--text-light); margin-top: 3px; }
+        
+        /* Status Badge */
+        .status-badge {
+            font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px;
+            text-transform: uppercase;
+        }
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-confirmed { background: #d4edda; color: #155724; }
+        .status-cancelled { background: #f8d7da; color: #721c24; }
+
+.order-items-preview {
+    display: flex;
+    flex-wrap: wrap; /* 🎯 স্ক্রল বন্ধ, একাধিক লাইনে ভাগ হবে */
+    gap: 10px;
+    margin-bottom: 12px;
+    overflow: visible;
+    height: auto; /* 🎯 উচ্চতা অটো */
+}
+
+/* 🎯 Each Preview Item */
+.preview-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    width: 50px; /* 🎯 নির্দিষ্ট প্রস্থ */
+    flex-shrink: 0;
+}
+/* 🎯 Image Wrapper (with qty badge) */
+.preview-img-wrapper {
+    position: relative;
+    width: 45px;
+    height: 45px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    overflow: visible;
+}
+.preview-img-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+/* 🎯 Qty Badge */
+.preview-qty {
+    position: absolute;
+    top: -6px;
+    right: -8px;
+    background: var(--primary-color);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 10px;
+    border: 1px solid #fff;
+    font-family: 'Poppins', sans-serif;
+}
+
+/* 🎯 Variant Text */
+.preview-variant {
+    font-size: 9px;
+    color: var(--text-light);
+    background: var(--bg-gray);
+    padding: 1px 4px;
+    border-radius: 3px;
+    white-space: nowrap;
+    max-width: 55px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 🎯 More Items Text */
+.item-count-text {
+    font-size: 12px;
+    color: var(--text-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 45px;
+    background: var(--bg-gray);
+    border-radius: 6px;
+    font-weight: 600;
+}
+      /*  .order-items-preview::-webkit-scrollbar { display: none; }
+        .order-items-preview img {
+            width: 45px; height: 45px; object-fit: cover;
+            border-radius: 6px; border: 1px solid var(--border-color);
+        }
+        
+        .item-count-text {
+            font-size: 13px; color: var(--text-light); display: flex; align-items: center;
+        }*/
+
+        .order-footer {
+            display: flex; justify-content: space-between; align-items: center;
+            border-top: 1px solid var(--border-color); padding-top: 10px; margin-top: 5px;
+        }
+        .order-total { font-size: 15px; font-weight: 700; color: var(--primary-color); }
+        .view-details-btn {
+            font-size: 12px; color: var(--primary-color); font-weight: 600;
+            display: flex; align-items: center; gap: 5px;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center; padding: 60px 20px; color: var(--text-light);
+        }
+        .empty-state i { font-size: 50px; color: #ccc; margin-bottom: 15px; }
+        .empty-state p { margin-bottom: 20px; font-size: 15px; }
+        .shop-btn {
+            display: inline-block; background: var(--primary-color); color: #fff;
+            padding: 10px 20px; border-radius: 8px; text-decoration: none;
+            font-weight: 600; font-size: 14px;
+        }
+                /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            max-width: 480px;
+            background: #fff;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            border-top: 1px solid var(--border-color);
+            z-index: 100;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-light);
+            text-decoration: none;
+            font-size: 12px;
+            position: relative;
+        }
+
+        .nav-item i {
+            font-size: 20px;
+            margin-bottom: 3px;
+        }
+
+        .nav-item.active {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .nav-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--red-badge);
+            color: #fff;
+            font-size: 9px;
+            padding: 2px 5px;
+            border-radius: 50%;
+        }
+        /* 🎯 Status Badges */
+.status-badge {
+    font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px;
+    text-transform: uppercase;
+}
+.status-pending { background: #fff3cd; color: #856404; }
+.status-confirmed { background: #d4edda; color: #155724; }
+.status-ontheway { background: #cce5ff; color: #004085; }
+.status-delivered { background: #d1e7dd; color: #0f5132; }
+.status-cancelled { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+<a href="javascript:void(0)" class="back-btn" onclick="goBack()">
+    <i class="fa-solid fa-arrow-left"></i>
+</a>
+        <div class="header-title">My Orders</div>
+    </header>
+
+    <div class="container" id="ordersContainer">
+        <!-- Orders will be loaded here -->
+    </div>
+    <nav class="bottom-nav">
+        <a href="index.html" class="nav-item">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+<a href="wishlist.html" class="nav-item" style="position: relative;">
+    <i class="fa-regular fa-heart"></i>
+    <span>Wishlist</span>
+    <!-- 🎯 কাউন্ট ব্যাজ -->
+    <span class="nav-badge" id="wishlistBadge" style="display: none;">0</span>
+</a>
+        <a href="cart.html" class="nav-item">
+            <i class="fa-solid fa-cart-shopping"></i>
+            <span>Cart</span>
+            <span class="nav-badge" id="cartBadge">0</span>
+        </a>
+        <a href="Myorders.html" class="nav-item active">
+            <i class="fa-regular fa-user"></i>
+            <span>Account</span>
+        </a>
+    </nav>
+    <script>
+        async function loadOrders() {
+    const container = document.getElementById('ordersContainer');
+    
+    // 🎯 লোডিং স্টেট (ঐচ্ছিক)
+    container.innerHTML = `<div style="text-align:center; padding:40px; color:var(--text-light);"><i class="fa-solid fa-spinner fa-spin" style="font-size:30px;"></i><p style="margin-top:10px;">Loading orders...</p></div>`;
+    
+    try {
+        // 🎯 সার্ভার থেকে অর্ডার লোড
+        const response = await fetch('http://localhost:3000/admin/orders');
+        
+        if (!response.ok) {
+            throw new Error("Failed to fetch orders");
+        }
+        
+        const result = await response.json();
+
+let localOrders = JSON.parse(localStorage.getItem('orders')) || [];
+
+let orders = (result.data || []).filter(order =>
+    localOrders.some(localOrder =>
+        String(localOrder.id) === String(order.id)
+    )
+);
+        
+        // যদি কোনো অর্ডার না থাকে
+        if (orders.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <i class="fa-solid fa-box-open"></i>
+                    <p>You haven't placed any orders yet.</p>
+                    <a href="index.html" class="shop-btn">Start Shopping</a>
+                </div>
+            `;
+            return;
+        }
+        
+        // নতুন অর্ডার আগে দেখানোর জন্য রিভার্স করা
+        orders = orders.reverse();
+        
+        let html = '';
+        
+        orders.forEach(order => {
+            // 🎯 স্ট্যাটাস অনুযায়ী ক্লাস নির্ধারণ (সব স্ট্যাটাস)
+            let statusClass = 'status-pending';
+            if (order.status === 'Confirmed') statusClass = 'status-confirmed';
+            else if (order.status === 'On the Way') statusClass = 'status-ontheway';
+            else if (order.status === 'Delivered') statusClass = 'status-delivered';
+            else if (order.status === 'Cancelled') statusClass = 'status-cancelled';
+            
+            // 🎯 আইটেম প্রিভিউ (প্রথম ৪টি)
+            let imagesPreview = '';
+            if (order.items && order.items.length > 0) {
+                order.items.slice(0, 4).forEach(item => {
+                    const imgUrl = item.thumbnail ? `https://merrono.com/${item.thumbnail}` : 'https://via.placeholder.com/45';
+                    
+                    const variantText = (item.selectvariant && item.selectvariant !== 'none') ?
+                        `<span class="preview-variant">(${item.selectvariant})</span>` :
+                        '';
+                    
+                    const qtyText = `<span class="preview-qty">x${item.quantity}</span>`;
+                    
+                    imagesPreview += `
+                        <div class="preview-item">
+                            <div class="preview-img-wrapper">
+                                <img src="${imgUrl}" alt="${item.name}">
+                                ${qtyText}
+                            </div>
+                            ${variantText}
+                        </div>
+                    `;
+                });
+            }
+            
+            // 🎯 অর্ডার আইডি (সার্ভার থেকে order_id বা id)
+            const orderId = order.order_id || order.id;
+            const orderDate = order.order_date || order.date || 'N/A';
+            
+            html += `
+                <div class="order-card" onclick="window.location.href='order-success.html?id=${orderId}'">
+                    <div class="order-header">
+                        <div>
+                            <div class="order-id">#${orderId}</div>
+                            <div class="order-date">${orderDate}</div>
+                        </div>
+                        <span class="status-badge ${statusClass}">${order.status}</span>
+                    </div>
+
+                    <div class="order-items-preview">
+                        ${imagesPreview}
+                        ${order.items.length > 4 ? `<div class="item-count-text">+${order.items.length - 4}</div>` : ''}
+                    </div>
+
+                    <div class="order-footer">
+                        <div class="order-total">৳${order.total}</div>
+                        <div class="view-details-btn">
+                            View Details <i class="fa-solid fa-chevron-right"></i>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        container.innerHTML = html;
+        
+    } catch (error) {
+        console.error("Error loading orders:", error);
+        container.innerHTML = `
+            <div class="empty-state">
+                <i class="fa-solid fa-exclamation-triangle" style="color: var(--danger);"></i>
+                <p>Failed to load orders. Please try again later.</p>
+                <button onclick="loadOrders()" class="shop-btn" style="border:none; cursor:pointer;">Retry</button>
+            </div>
+        `;
+    }
+}
+        function goBack() {
+    if (window.history.length > 1) {
+        window.history.back(); // এক ধাপ পেছনে যাবে
+    } else {
+        window.location.href = 'index.html'; // হিস্ট্রি না থাকলে হোমে যাবে
+    }
+}
+function updateCartBadge() {
+    let cartData = JSON.parse(localStorage.getItem('cart'));
+    
+    // 🎯 এখানেও চেক করা: ডাটা অ্যারে না হলে খালি অ্যারে নেওয়া
+    let cart = Array.isArray(cartData) ? cartData : [];
+
+    // মোট কোয়ান্টিটি হিসাব
+    const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+    // সব কার্ট ব্যাজ আপডেট করা
+    const  badge =  document.querySelector("#cartBadge");
+        if (totalItems > 0) {
+            badge.innerText = totalItems;
+            badge.style.display = 'block';
+        } else {
+            badge.style.display = 'none';
+        }
+}
+function updateWishlistBadge() {
+            const wishlist = JSON.parse(localStorage.getItem('wishlist')) || [];
+            const badge = document.getElementById('wishlistBadge');
+            if (badge) {
+                if (wishlist.length > 0) {
+                    badge.innerText = wishlist.length;
+                    badge.style.display = 'block';
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+        }
+        updateCartBadge();
+        updateWishlistBadge()
+        // পেজ লোড
+        loadOrders();
+    </script>
+</body>
+</html>

@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Cart - NextShop</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4a3aff;
+            --text-dark: #333;
+            --text-light: #777;
+            --bg-gray: #f5f6f8;
+            --red-badge: #ff4757;
+            --border-color: #e0e0e0;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Hind Siliguri', 'Poppins', sans-serif;
+            background: var(--bg-gray);
+            color: var(--text-dark);
+            max-width: 480px;
+            margin: 0 auto;
+            padding-bottom: 80px;
+        }
+        .header {
+            display: flex; align-items: center; padding: 15px;
+            background: #fff; position: sticky; top: 0; z-index: 100;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .back-btn { font-size: 20px; color: var(--text-dark); margin-right: 15px; text-decoration: none; }
+        .header-title { font-size: 16px; font-weight: 600; }
+        
+        .cart-container { padding: 15px; }
+        
+        .cart-item {
+            display: flex; gap: 15px; background: #fff; padding: 10px;
+            border-radius: 10px; margin-bottom: 10px; position: relative;
+        }
+        .cart-item img {
+            width: 70px; height: 70px; object-fit: cover; border-radius: 8px;
+        }
+        /* Cart Variant Selector */
+/* Cart Variant Buttons */
+.cart-variant-section {
+    margin-top: 5px;
+    margin-bottom: 5px;
+}
+.cart-variant-options {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.cart-variant-btn {
+    padding: 4px 10px;
+    border: 1px solid var(--border-color);
+    background: #fff;
+    border-radius: 4px;
+    font-family: 'Hind Siliguri', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-dark);
+    cursor: pointer;
+    transition: 0.2s;
+}
+.cart-variant-btn:hover {
+    border-color: var(--primary-color);
+}
+.cart-variant-btn.active {
+    border-color: var(--primary-color);
+    background: #f0f4ff;
+    color: var(--primary-color);
+    font-weight: 700;
+}
+.cart-variant-btn.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background: #f5f5f5;
+    text-decoration: line-through;
+}
+        .item-details { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+        .item-title { font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+        .item-price { font-size: 15px; font-weight: 700; color: var(--primary-color); }
+        
+        .item-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; }
+        .qty-controls {
+            display: flex; align-items: center; border: 1px solid var(--border-color);
+            border-radius: 5px; overflow: hidden;
+        }
+        .qty-controls button { background: var(--bg-gray); border: none; padding: 3px 10px; cursor: pointer; }
+        .qty-controls input { width: 35px; border: none; text-align: center; font-size: 14px; outline: none; }
+        
+        .remove-btn { color: var(--red-badge); background: none; border: none; font-size: 14px; cursor: pointer; }
+
+        /* Cart Summary */
+        .cart-summary {
+            background: #fff; padding: 15px; border-radius: 10px; margin-top: 20px;
+        }
+        .summary-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; }
+        .summary-row.total { font-weight: 700; font-size: 18px; border-top: 1px solid var(--border-color); padding-top: 10px; color: var(--primary-color); }
+        
+        .checkout-btn {
+            
+            width: 100%; background: var(--primary-color); color: #fff; border: none;
+            padding: 15px; border-radius: 8px; font-size: 16px; font-weight: 600; margin-top: 15px; cursor: pointer;
+        }
+                /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            max-width: 480px;
+            background: #fff;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            border-top: 1px solid var(--border-color);
+            z-index: 100;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-light);
+            text-decoration: none;
+            font-size: 12px;
+            position: relative;
+        }
+
+        .nav-item i {
+            font-size: 20px;
+            margin-bottom: 3px;
+        }
+
+        .nav-item.active {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .nav-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--red-badge);
+            color: #fff;
+            font-size: 9px;
+            padding: 2px 5px;
+            border-radius: 50%;
+        }
+        .variant-alert {
+    display: none;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 12px;
+    margin-top: 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.variant-alert.danger {
+    display: flex;
+    background: #fff0f0;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+}
+    </style>
+</head>
+<body>
+
+    <header class="header">
+<a href="javascript:void(0)" class="back-btn" onclick="goBack()">
+    <i class="fa-solid fa-arrow-left"></i>
+</a>
+        <div class="header-title">My Cart</div>
+    </header>
+
+    <div class="cart-container" id="cartContainer">
+        <!-- Cart items will load here -->
+        <div style="text-align: center; padding: 50px; color: var(--text-light);">
+            <i class="fa-solid fa-spinner fa-spin" style="font-size: 30px;"></i>
+        </div>
+    </div>
+    <nav class="bottom-nav">
+        <a href="index.html" class="nav-item">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </a>
+<a href="wishlist.html" class="nav-item" style="position: relative;">
+    <i class="fa-regular fa-heart"></i>
+    <span>Wishlist</span>
+    <!-- 🎯 কাউন্ট ব্যাজ -->
+    <span class="nav-badge" id="wishlistBadge" style="display: none;">0</span>
+</a>
+        <a href="cart.html" class="nav-item active">
+            <i class="fa-solid fa-cart-shopping"></i>
+            <span>Cart</span>
+            <span class="nav-badge" id="cartBadge">0</span>
+        </a>
+        <a href="Myorders.html" class="nav-item">
+            <i class="fa-regular fa-user"></i>
+            <span>Account</span>
+        </a>
+    </nav>
+<script>
+// 🎯 লোকাল স্টোরেজ থেকে কার্ট ডাটা লোড করা
+function goBack() {
+    // 🎯 চেক করা প্রোডাক্ট পেজে কিভাবে এসেছে
+    const referrer = document.referrer;
+    
+    if (referrer.includes('single-product.html')) {
+        // যদি রিলেটেড প্রোডাক্ট থেকে এসেছে, তবে এক ধাপ পেছনে
+        window.history.back();
+    } else {
+        // যদি হোম বা অন্য পেজ থেকে এসেছে, তবে হোমে যাবে
+        window.location.href = 'index.html';
+    }
+}
+async function loadCart() {
+    const container = document.getElementById('cartContainer');
+    
+    // 🎯 লোকাল স্টোরেজ থেকে কার্ট ডাটা নেওয়া
+    let cartData = JSON.parse(localStorage.getItem('cart'));
+    let cartItems = Array.isArray(cartData) ? cartData : [];
+
+    if (cartItems.length === 0) {
+        container.innerHTML = `<div style="text-align: center; padding: 50px; color: var(--text-light);">
+            <i class="fa-solid fa-cart-shopping" style="font-size: 40px; margin-bottom: 15px; color: #ccc;"></i>
+            <p>Your cart is empty!</p>
+        </div>`;
+        return;
+    }
+
+    let cartHTML = '';
+    let subTotal = 0; // মোট দাম হিসাবের জন্য
+
+    // 🎯 প্রতিটি লোকাল আইটেমের জন্য লুপ
+    for (const item of cartItems) {
+        // ছবির লিংক
+        const imgUrl = item.thumbnail ? `https://merrono.com/${item.thumbnail}` : 'https://via.placeholder.com/70';
+        
+        // 🎯 দাম নির্ধারণ (ডিসকাউন্ট থাকলে discounted_price, নাহলে base_price)
+        const itemPrice = item.has_discount ? item.discounted_price : item.base_price;
+        
+        // লাইন টোটাল
+        const lineTotal = itemPrice * item.quantity;
+        subTotal += lineTotal;
+
+        // 🎯 ভ্যারিয়েন্ট বাটন তৈরি (লোকাল ডাটার ভেতরে product.variants থাকলে)
+        let variantButtonsHTML = '';
+        if (item.variants && item.variants.length > 1) {
+            let btnHTML = '';
+            item.variants.forEach(v => {
+                // বর্তমানে সিলেক্ট করা ভ্যারিয়েন্টটি active থাকবে
+                const isActive = (v.name === item.selectvariant) ? 'active' : '';
+                
+                // স্টক না থাকলে ডিজেবল
+                const isOutOfStock = v.quantity <= 0;
+                const disabledClass = isOutOfStock ? 'disabled' : '';
+                const disabledAttr = isOutOfStock ? 'disabled' : '';
+
+                btnHTML += `
+                    <button class="cart-variant-btn ${isActive} ${disabledClass}" 
+                            ${disabledAttr}
+                            onclick="changeCartVariant(${item.id}, '${item.selectvariant}', '${v.name}', this)">
+                        ${v.name}
+                    </button>
+                `;
+            });
+
+            variantButtonsHTML = `
+                <div class="cart-variant-section">
+                    <div class="cart-variant-options">
+                        ${btnHTML}
+                    </div>
+                </div>
+            `;
+        }
+        
+
+        // কার্ট আইটেম HTML
+        cartHTML += `
+            <div class="cart-item" data-product-id="${item.id}">
+                <img src="${imgUrl}" alt="${item.name}">
+                <div class="item-details">
+                    <div class="item-title">${item.name}</div>
+                    ${variantButtonsHTML}
+
+${`
+    <div class="variant-alert">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        Please select a variant before adding to cart.
+    </div>
+`}
+                    
+                    
+                    <div class="item-price">৳${itemPrice}</div>
+                    <div class="item-actions">
+                        <div class="qty-controls">
+                            <button onclick="updateQty(${item.id}, ${item.quantity - 1}, '${item.selectvariant}')">-</button>
+                            <input type="number" value="${item.quantity}" readonly>
+                            <button onclick="updateQty(${item.id}, ${item.quantity + 1}, '${item.selectvariant}')">+</button>
+                        </div>
+                        <button class="remove-btn" onclick="removeItem(${item.id}, '${item.selectvariant}')">Remove</button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // 🎯 সামারি অংশ
+    cartHTML += `
+        <div class="cart-summary">
+
+            <div class="summary-row total"><span>Subtotal:</span> <span>৳${subTotal}</span></div>
+            <button class="checkout-btn" id="proceedCheckoutBtn" onclick="proceedToCheckout()">Proceed to Checkout</button>
+        </div>
+    `;
+
+    container.innerHTML = cartHTML;
+}
+
+// 🎯 পরিমাণ আপডেট
+function updateQty(productId, newQty, variant) {
+    if (newQty < 1) return;
+    let cart = JSON.parse(localStorage.getItem('cart')) || [];
+    
+    const itemIndex = cart.findIndex(item => item.id === productId && item.selectvariant === variant);
+    if (itemIndex > -1) {
+        cart[itemIndex].quantity = newQty;
+        localStorage.setItem('cart', JSON.stringify(cart));
+        loadCart(); // রিলোড
+        updateCartBadge(); // ব্যাজ আপডেট
+    }
+}
+function updateWishlistBadge() {
+    const wishlist = JSON.parse(localStorage.getItem('wishlist')) || [];
+    const badge = document.getElementById('wishlistBadge');
+    
+    if (badge) {
+        if (wishlist.length > 0) {
+            badge.innerText = wishlist.length;
+            badge.style.display = 'block'; // সংখ্যা থাকলে দেখাবে
+        } else {
+            badge.style.display = 'none'; // খালি থাকলে হাইড
+        }
+    }
+}
+// 🎯 আইটেম রিমুভ
+function removeItem(productId, variant) {
+    if (!confirm("Are you sure you want to remove this item?")) return;
+    
+    let cart = JSON.parse(localStorage.getItem('cart')) || [];
+    cart = cart.filter(item => !(item.id === productId && item.selectvariant === variant));
+    localStorage.setItem('cart', JSON.stringify(cart));
+    loadCart(); // রিলোড
+    updateCartBadge(); // ব্যাজ আপডেট
+}
+
+// 🎯 ভ্যারিয়েন্ট চেঞ্জ
+function changeCartVariant(productId, oldVariant, newVariant, clickedBtn) {
+    let cart = JSON.parse(localStorage.getItem('cart')) || [];
+
+    // 🎯 পুরনো ভ্যারিয়েন্টের আইটেম খুঁজে বের করা
+    const oldIndex = cart.findIndex(item => item.id === productId && item.selectvariant === oldVariant);
+
+    if (oldIndex === -1) {
+        alert("Item not found in cart!");
+        return;
+    }
+
+    // 🎯 নতুন ভ্যারিয়েন্টের আইটেম আগে থেকেই আছে কিনা চেক করা
+    const existingIndex = cart.findIndex(item => item.id === productId && item.selectvariant === newVariant);
+
+    if (existingIndex > -1 && existingIndex !== oldIndex) {
+        // নতুন ভ্যারিয়েন্ট আগে থেকেই থাকলে কোয়ান্টিটি যোগ করে পুরনোটি রিমুভ
+        cart[existingIndex].quantity += cart[oldIndex].quantity;
+        cart.splice(oldIndex, 1);
+    } else {
+        // নতুন ভ্যারিয়েন্ট না থাকলে শুধু ভ্যারিয়েন্টের নাম বদলে দেওয়া
+        cart[oldIndex].selectvariant = newVariant;
+    }
+
+    // লোকাল স্টোরেজে সেভ
+    localStorage.setItem('cart', JSON.stringify(cart));
+    
+    // UI রিফ্রেশ
+    loadCart();
+    updateVariantAlert(item.id, selectedVariant);
+    updateCartBadge();
+}
+function updateCartBadge() {
+    let cartData = JSON.parse(localStorage.getItem('cart'));
+    
+    // 🎯 এখানেও চেক করা: ডাটা অ্যারে না হলে খালি অ্যারে নেওয়া
+    let cart = Array.isArray(cartData) ? cartData : [];
+
+    // মোট কোয়ান্টিটি হিসাব
+    const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+    // সব কার্ট ব্যাজ আপডেট করা
+    const  badge =  document.querySelector("#cartBadge");
+        if (totalItems > 0) {
+            badge.innerText = totalItems;
+            badge.style.display = 'block';
+        } else {
+            badge.style.display = 'none';
+        }
+}
+
+    // সামারি অংশ
+  /*  const shippingCost = 0; // আপাতত ০, চেকআউটে ডিভিশন অনুযায়ী হিসাব হবে
+    cartHTML += `
+        <div class="cart-summary">
+            <div class="summary-row"><span>Subtotal:</span> <span>৳${subTotal}</span></div>
+            <div class="summary-row"><span>Shipping:</span> <span>৳${shippingCost}</span></div>
+            <div class="summary-row total"><span>Total:</span> <span>৳${subTotal + shippingCost}</span></div>
+            <button class="checkout-btn" onclick="window.location.href='checkout.html'">Proceed to Checkout</button>
+        </div>
+    `;
+
+    container.innerHTML = cartHTML;
+}
+*/
+/*
+// 🎯 পরিমাণ আপডেট
+function updateQty(productId, newQty, variant) {
+    if (newQty < 1) return;
+
+    let cart = JSON.parse(localStorage.getItem('cart')) || [];
+
+    const itemIndex = cart.findIndex(item => item.id === productId && item.variant === variant);
+    if (itemIndex > -1) {
+        cart[itemIndex].quantity = newQty;
+        localStorage.setItem('cart', JSON.stringify(cart));
+        loadCart(); // রিলোড
+        updateCartBadge(); // ব্যাজ আপডেট
+    }
+}
+
+// 🎯 আইটেম রিমুভ
+function removeItem(productId, variant) {
+    if (!confirm("Are you sure you want to remove this item?")) return;
+
+    let cart = JSON.parse(localStorage.getItem('cart')) || [];
+    cart = cart.filter(item => !(item.id === productId && item.variant === variant));
+    localStorage.setItem('cart', JSON.stringify(cart));
+    loadCart(); // রিলোড
+    updateCartBadge(); // ব্যাজ আপডেট
+}
+/*
+// পেজ লোডে কার্ট লোড
+// 🎯 কার্টে ভ্যারিয়েন্ট চেঞ্জ করার ফাংশন
+async function changeCartVariant(cartItemId, newVariant, productId, currentQty, clickedBtn) {
+    // কনফার্মেশন (ঐচ্ছিক, চাইলে সরাতে পারেন)
+    if(!confirm(`Do you want to change the variant to "${newVariant}"?`)) {
+        return;
+    }
+
+    // বাটনটি সাময়িকভাবে ডিজেবল করে দেওয়া (ডাবল ক্লিক রোধে)
+    if(clickedBtn) {
+        clickedBtn.disabled = true;
+        clickedBtn.innerText = '...';
+    }
+
+    try {
+        // ১. পুরনো কার্ট আইটেমটি ডিলিট করা
+        const deleteRes = await fetch(`http://localhost:3000/cart/items/${cartItemId}`, {
+            method: 'DELETE'
+        });
+
+        if(deleteRes.ok) {
+            // ২. নতুন ভ্যারিয়েন্ট দিয়ে আবার অ্যাড করা
+            const addRes = await fetch('http://localhost:3000/cart/items', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    product_id: Number(productId),
+                    variant: newVariant,
+                    quantity: Number(currentQty)
+                })
+            });
+
+            if(addRes.ok) {
+                // সফলভাবে চেঞ্জ হলে কার্ট রিলোড
+                loadCart();
+            } else {
+                const err = await addRes.json();
+                console.error("Variant change error:", err);
+                alert("Failed to change variant. Please try again.");
+                loadCart();
+            }
+        } else {
+            alert("Failed to update variant.");
+            loadCart();
+        }
+    } catch (error) {
+        console.log("Change Variant Error:", error);
+        alert("Network error. Could not change variant.");
+        loadCart();
+    }
+}
+    // পরিমাণ আপডেট (PATCH /cart/items/{id})
+  /*  async function updateQty(itemId, newQty) {
+        if(newQty < 1) return;
+
+        try {
+            const response = await fetch(`http://localhost:3000/cart/items/${itemId}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ quantity: newQty })
+            });
+            if(response.ok) {
+                loadCart();
+            } else {
+                const err = await response.json();
+                console.error(err);
+            }
+        } catch (error) { console.log(error); }
+    }
+
+    // আইটেম রিমুভ (DELETE /cart/items/{id})
+    async function removeItem(itemId) {
+        if(!confirm("Are you sure you want to remove this item?")) return;
+
+        try {
+            const response = await fetch(`http://localhost:3000/cart/items/${itemId}`, {
+                method: 'DELETE'
+            });
+            if(response.ok) {
+                loadCart();
+            }
+        } catch (error) { console.log(error); }
+    }
+*/
+function updateVariantAlert(itemId, selectedVariant) {
+
+    const targetItem = document.querySelector(
+        `.cart-item[data-product-id="${itemId}"]`
+    );
+
+    if (!targetItem) return;
+
+    const alertBox = targetItem.querySelector('.variant-alert');
+
+    if (alertBox) {
+        alertBox.style.display =
+            (!selectedVariant || selectedVariant === 'none')
+                ? 'flex'
+                : 'none';
+    }
+}
+function proceedToCheckout() {
+    
+    // ১. কার্ট ডাটা নেওয়া
+    let cartData = JSON.parse(localStorage.getItem('cart'));
+    let cartItems = Array.isArray(cartData) ? cartData : [];
+    
+    if (cartItems.length === 0) {
+        alert("Your cart is empty!");
+        return;
+    }
+    
+    // ২. সব Missing Variant খুঁজে বের করা
+    const missingVariantItems = cartItems.filter(item =>
+        item.variants &&
+        item.variants.length > 1 &&
+        (!item.selectvariant || item.selectvariant === 'none')
+    );
+    
+    // ৩. Missing Variant থাকলে Alert দেখানো
+    if (missingVariantItems.length > 0) {
+        
+        missingVariantItems.forEach(item => {
+            
+            const targetItem = document.querySelector(
+                `.cart-item[data-product-id="${item.id}"]`
+            );
+            
+            if (targetItem) {
+                
+                const alertBox = targetItem.querySelector('.variant-alert');
+                
+                if (alertBox) {
+               alertBox.classList.add('danger')     
+                    alertBox.style.display = 'flex';
+                }
+            }
+        });
+        
+        // প্রথম Missing Item-এ Scroll
+        
+        return;
+    }
+    
+    // ৪. সাবটোটাল হিসাব
+    let subTotal = 0;
+    
+    cartItems.forEach(item => {
+        const itemPrice = item.has_discount ?
+            item.discounted_price :
+            item.base_price;
+        
+        subTotal += itemPrice * item.quantity;
+    });
+    
+    // ৫. সাবটোটাল সেভ
+    localStorage.setItem('cart_subtotal', subTotal);
+    
+    // ৬. Checkout
+    window.location.href = 'checkout.html';
+}
+updateWishlistBadge()
+updateCartBadge()
+    // পেজ লোডে কার্ট লোড
+    loadCart();
+</script>
+</body>
+</html>

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - NextShop</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4a3aff;
+            --text-dark: #333;
+            --text-light: #777;
+            --bg-gray: #f5f6f8;
+            --border: #e0e0e0;
+            --success: #28a745;
+            --warning: #ff9800;
+            --danger: #ff4757;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Hind Siliguri', sans-serif; background: var(--bg-gray); color: var(--text-dark); }
+
+        /* 🔐 Login Screen */
+        .login-container {
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh; padding: 20px;
+        }
+        .login-box {
+            background: #fff; padding: 30px; border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1); width: 100%; max-width: 350px;
+            text-align: center;
+        }
+        .login-box h2 { margin-bottom: 20px; color: var(--primary); }
+        .login-box input {
+            width: 100%; padding: 12px; border: 1px solid var(--border);
+            border-radius: 8px; margin-bottom: 15px; font-size: 14px; outline: none;
+        }
+        .login-box button {
+            width: 100%; padding: 12px; background: var(--primary); color: #fff;
+            border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer;
+        }
+
+        /* 📊 Dashboard */
+        .dashboard { display: none; }
+        .header {
+            background: #fff; padding: 15px 20px; display: flex;
+            justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+        .header h1 { font-size: 18px; color: var(--primary); }
+        .logout-btn {
+            background: var(--danger); color: #fff; border: none;
+            padding: 8px 15px; border-radius: 6px; cursor: pointer; font-size: 13px;
+        }
+
+        .stats {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 10px; padding: 15px;
+        }
+        .stat-card {
+            background: #fff; padding: 15px; border-radius: 10px;
+            text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .stat-card h3 { font-size: 22px; color: var(--primary); }
+        .stat-card p { font-size: 12px; color: var(--text-light); margin-top: 5px; }
+
+        .orders-container { padding: 15px; }
+        .order-card {
+            background: #fff; border-radius: 10px; padding: 15px;
+            margin-bottom: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .order-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px dashed var(--border);
+        }
+        .order-id { font-weight: 700; font-size: 14px; }
+        .order-date { font-size: 12px; color: var(--text-light); }
+        .status-badge {
+            padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+        }
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-confirmed { background: #d4edda; color: #155724; }
+        .status-cancelled { background: #f8d7da; color: #721c24; }
+
+        .order-body { font-size: 13px; margin-bottom: 10px; }
+        .order-body div { margin-bottom: 5px; }
+        .order-body strong { color: var(--text-dark); }
+        
+        .order-items { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
+        .item-row {
+            display: flex; justify-content: space-between;
+            font-size: 12px; padding: 5px 0; border-bottom: 1px solid #f0f0f0;
+        }
+
+        .order-actions {
+            display: flex; gap: 8px; margin-top: 15px;
+        }
+        .status-pending { background: #fff3cd; color: #856404; }
+.status-confirmed { background: #d4edda; color: #155724; }
+.status-ontheway { background: #cce5ff; color: #004085; } /* 🎯 নতুন */
+.status-delivered { background: #d1e7dd; color: #0f5132; } /* 🎯 নতুন */
+.status-cancelled { background: #f8d7da; color: #721c24; }
+        .action-btn {
+            flex: 1; padding: 8px; border: none; border-radius: 6px;
+            font-size: 12px; font-weight: 600; cursor: pointer;
+        }
+        .btn-confirm { background: var(--success); color: #fff; }
+        .btn-cancel { background: var(--danger); color: #fff; }
+        .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .empty-state { text-align: center; padding: 50px; color: var(--text-light); }
+    </style>
+</head>
+<body>
+
+    <!-- 🔐 Login Screen -->
+    <div class="login-container" id="loginScreen">
+        <div class="login-box">
+            <h2><i class="fa-solid fa-lock"></i> Admin Panel</h2>
+            <input type="password" id="adminPassword" placeholder="Enter Admin Password" onkeypress="if(event.key==='Enter') login()">
+            <button onclick="login()">Login</button>
+            <p id="loginError" style="color: var(--danger); font-size: 12px; margin-top: 10px;"></p>
+        </div>
+    </div>
+
+    <!-- 📊 Dashboard -->
+    <div class="dashboard" id="dashboard">
+        <div class="header">
+            <h1><i class="fa-solid fa-boxes-stacked"></i> Order Management</h1>
+            <button class="logout-btn" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <h3 id="totalOrders">0</h3>
+                <p>Total Orders</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="pendingOrders" style="color: var(--warning);">0</h3>
+                <p>Pending</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="confirmedOrders" style="color: var(--success);">0</h3>
+                <p>Confirmed</p>
+            </div>
+        </div>
+
+        <div class="orders-container" id="ordersContainer"></div>
+    </div>
+
+    <script>
+        // 🎯 অ্যাডমিন পাসওয়ার্ড
+        const ADMIN_PASSWORD = "admin123"; // আপনার পাসওয়ার্ড এখানে দিন
+
+        // 🎯 লগইন চেক
+        function login() {
+            const password = document.getElementById('adminPassword').value;
+            if (password === ADMIN_PASSWORD) {
+                sessionStorage.setItem('adminLoggedIn', 'true');
+                showDashboard();
+            } else {
+                document.getElementById('loginError').innerText = "Invalid password!";
+            }
+        }
+
+        function logout() {
+            sessionStorage.removeItem('adminLoggedIn');
+            window.location.reload();
+        }
+
+        function showDashboard() {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+            loadOrders();
+        }
+
+        // 🎯 পেজ লোডে লগইন স্টেট চেক
+        window.onload = function() {
+            if (sessionStorage.getItem('adminLoggedIn') === 'true') {
+                showDashboard();
+            }
+        };
+
+        // 🎯 অর্ডার লোড
+        async function loadOrders() {
+            try {
+                const response = await fetch('http://localhost:3000/admin/orders');
+                if (response.ok) {
+                    const result = await response.json();
+                    const orders = result.data || [];
+                    renderOrders(orders);
+                }
+            } catch (error) {
+                console.error("Error loading orders:", error);
+            }
+        }
+
+        function renderOrders(orders) {
+    const container = document.getElementById('ordersContainer');
+    
+    // স্ট্যাটস আপডেট
+    document.getElementById('totalOrders').innerText = orders.length;
+    document.getElementById('pendingOrders').innerText = orders.filter(o => o.status === 'Pending').length;
+    document.getElementById('confirmedOrders').innerText = orders.filter(o => o.status === 'Confirmed').length;
+    
+    if (orders.length === 0) {
+        container.innerHTML = `<div class="empty-state"><i class="fa-solid fa-box-open" style="font-size: 40px; margin-bottom: 10px;"></i><p>No orders yet.</p></div>`;
+        return;
+    }
+    
+    let html = '';
+    // নতুন অর্ডার আগে
+    orders.slice().reverse().forEach(order => {
+        
+        // 🎯 স্ট্যাটাস অনুযায়ী ক্লাস নির্ধারণ (লুপের ভেতরে)
+        let statusClass = 'status-pending';
+        if (order.status === 'Confirmed') statusClass = 'status-confirmed';
+        else if (order.status === 'On the Way') statusClass = 'status-ontheway';
+        else if (order.status === 'Delivered') statusClass = 'status-delivered';
+        else if (order.status === 'Cancelled') statusClass = 'status-cancelled';
+        
+        // 🎯 আইটেম লিস্ট (থাম্বনেইল ও আইডিসহ)
+        let itemsHTML = '';
+        if (order.items && order.items.length > 0) {
+            order.items.forEach(item => {
+                const imgUrl = item.thumbnail ?
+                    `https://merrono.com/${item.thumbnail}` :
+                    'https://via.placeholder.com/40';
+                const itemPrice = item.discounted_price || item.base_price;
+                const variantText = (item.selectvariant && item.selectvariant !== 'none') ?
+                    `(${item.selectvariant})` : '';
+                
+                itemsHTML += `
+                    <div class="item-row" style="display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f0f0f0;">
+                        <img src="${imgUrl}" alt="${item.name}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border);">
+                        <div style="flex: 1; font-size: 12px;">
+                            <div style="font-weight: 600;">${item.name} ${variantText}</div>
+                            <div style="color: var(--text-light); font-size: 11px;">
+                                ID: ${item.id} | Qty: ${item.quantity}
+                            </div>
+                        </div>
+                        <div style="font-weight: 700; color: var(--primary); font-size: 13px;">
+                            ৳${itemPrice * item.quantity}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+        
+        // 🎯 স্ট্যাটাস অনুযায়ী অ্যাকশন বাটন
+        let actionButtonsHTML = '';
+        
+        if (order.status === 'Pending') {
+            actionButtonsHTML = `
+                <button class="action-btn btn-confirm" onclick="updateOrderStatus('${order.order_id}', 'Confirmed')">
+                    <i class="fa-solid fa-check"></i> Confirm
+                </button>
+                <button class="action-btn btn-cancel" onclick="updateOrderStatus('${order.order_id}', 'Cancelled')">
+                    <i class="fa-solid fa-times"></i> Cancel
+                </button>
+            `;
+        } else if (order.status === 'Confirmed') {
+            actionButtonsHTML = `
+                <button class="action-btn btn-ontheway" onclick="updateOrderStatus('${order.order_id}', 'On the Way')" style="background: #007bff; color: #fff;">
+                    <i class="fa-solid fa-truck"></i> On the Way
+                </button>
+                <button class="action-btn btn-cancel" onclick="updateOrderStatus('${order.order_id}', 'Cancelled')">
+                    <i class="fa-solid fa-times"></i> Cancel
+                </button>
+            `;
+        } else if (order.status === 'On the Way') {
+            actionButtonsHTML = `
+                <button class="action-btn btn-delivered" onclick="updateOrderStatus('${order.order_id}', 'Delivered')" style="background: #28a745; color: #fff;">
+                    <i class="fa-solid fa-check-double"></i> Mark Delivered
+                </button>
+            `;
+        } else if (order.status === 'Delivered') {
+            actionButtonsHTML = `<p style="text-align:center; font-size:12px; color:var(--success); width:100%;">✔ Order Delivered</p>`;
+        } else if (order.status === 'Cancelled') {
+            actionButtonsHTML = `<p style="text-align:center; font-size:12px; color:var(--danger); width:100%;">✖ Order Cancelled</p>`;
+        }
+        
+        // 🎯 সম্পূর্ণ অর্ডার কার্ড HTML
+        html += `
+            <div class="order-card">
+                <div class="order-header">
+                    <div>
+                        <div class="order-id">#${order.order_id}</div>
+                        <div class="order-date">${order.order_date || order.date || 'N/A'}</div>
+                    </div>
+                    <span class="status-badge ${statusClass}">${order.status}</span>
+                </div>
+                <div class="order-body">
+                    <div><strong>Customer:</strong> ${order.customer?.name || order.name || 'N/A'}</div>
+                    <div><strong>Phone:</strong> ${order.customer?.phone || order.phone || 'N/A'}</div>
+                    <div><strong>Address:</strong> ${order.customer?.address || order.address || 'N/A'}</div>
+                    <div><strong>Payment:</strong> ${order.payment_method || order.payment || 'N/A'}</div>
+                    <div><strong>Total:</strong> ৳${order.shipping_cost ? (order.items.reduce((sum, i) => sum + (i.discounted_price || i.base_price) * i.quantity, 0) + order.shipping_cost) : (order.total || 'N/A')}</div>
+                </div>
+                <div class="order-items">
+                    ${itemsHTML}
+                </div>
+                <div class="order-actions">
+                    ${actionButtonsHTML}
+                </div>
+            </div>
+        `;
+    });
+    
+    container.innerHTML = html;
+}
+
+        // 🎯 স্ট্যাটাস আপডেট
+        async function updateOrderStatus(orderId, newStatus) {
+            if (!confirm(`Are you sure you want to mark this order as "${newStatus}"?`)) return;
+
+            try {
+                const response = await fetch(`http://localhost:3000/admin/orders/${orderId}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: newStatus })
+                });
+
+                if (response.ok) {
+                    alert(`Order marked as ${newStatus}!`);
+                    loadOrders(); // রিফ্রেশ
+                } else {
+                    alert("Failed to update status.");
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Network error.");
+            }
+        }
+    </script>
+</body>
+</html>
