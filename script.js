@@ -276,7 +276,7 @@ async function fetchdata(page = 1) {
     
     try {
         // 🎯 ১. URL তৈরি (পেজ নাম্বার + ফিল্টার প্যারামিটার)
-        let url = `http://localhost:3000/products?page=${page}`;
+        let url = `/products?page=${page}`;
         
         // ফিল্টারগুলো URL-এ যুক্ত করা
         if (currentFilters.q) url += `&q=${encodeURIComponent(currentFilters.q)}`;
@@ -355,7 +355,7 @@ async function fetchCategories() {
     const allowedCategoryNames = ["Gadgets", "Electronics item", "Watch", "Global Produtc", "Kids Zone"];
     
     try {
-        const response = await fetch('http://localhost:3000/categories');
+        const response = await fetch('/categories');
         
         if(response.ok) {
             const result = await response.json();
@@ -452,7 +452,7 @@ searchInput.addEventListener('input', (e) => {
             let products = [];
 
             // 🎯 ১. সার্ভারের /products এ কল (SKU/আইডি হলে সার্ভার হ্যান্ডেল করবে)
-            const res = await fetch(`http://localhost:3000/products?q=${encodeURIComponent(query)}&per_page=10`);
+            const res = await fetch(`/products?q=${encodeURIComponent(query)}&per_page=10`);
             if (res.ok) {
                 const result = await res.json();
                 products = result.data || [];
@@ -460,7 +460,7 @@ searchInput.addEventListener('input', (e) => {
 
             // 🎯 ২. যদি প্রোডাক্ট না পাওয়া যায়, তবে ক্যাটাগরি সার্চ
             if (products.length === 0) {
-                const catRes = await fetch('http://localhost:3000/categories');
+                const catRes = await fetch('/categories');
                 if (catRes.ok) {
                     const catResult = await catRes.json();
                     const allCategories = catResult.data || catResult;
@@ -470,7 +470,7 @@ searchInput.addEventListener('input', (e) => {
                     );
 
                     if (matchedCategory) {
-                        const catProductRes = await fetch(`http://localhost:3000/products?category_id=${matchedCategory.id}&per_page=10`);
+                        const catProductRes = await fetch(`/products?category_id=${matchedCategory.id}&per_page=10`);
                         if (catProductRes.ok) {
                             const catProductResult = await catProductRes.json();
                             products = catProductResult.data || [];
