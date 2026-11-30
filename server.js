@@ -492,6 +492,74 @@ app.post("/orders", async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
+app.put("/orders/:id/cancel", async (req, res) => {
+    try {
+        const orderId = req.params.id;
+
+        if (!fs.existsSync(ordersFilePath)) {
+            return res.status(404).json({
+                success: false,
+                message: "Orders file not found"
+            });
+        }
+
+        let existingOrders = JSON.parse(
+            fs.readFileSync(ordersFilePath, 'utf8') || '[]'
+        );
+
+        if (!Array.isArray(existingOrders)) {
+            existingOrders = [];
+        }
+
+        // অর্ডার খুঁজে বের করা
+        const orderIndex = existingOrders.findIndex(order =>
+            String(order.id) === String(orderId) ||
+            String(order.order_id) === String(orderId)
+        );
+
+        if (orderIndex === -1) {
+            return res.status(404).json({
+                success: false,
+                message: "Order not found"
+            });
+        }
+
+        const order = existingOrders[orderIndex];
+
+        // আগে থেকেই Cancelled কিনা
+        if (order.status === "Cancelled") {
+            return res.status(400).json({
+                success: false,
+                message: "Order already cancelled"
+            });
+        }
+
+        // Status পরিবর্তন
+        order.status = "Cancelled";
+        order.cancelled_at = new Date().toISOString();
+
+        // JSON ফাইলে সেভ
+        fs.writeFileSync(
+            ordersFilePath,
+            JSON.stringify(existingOrders, null, 2),
+            'utf8'
+        );
+
+        res.status(200).json({
+            success: true,
+            message: "Order cancelled successfully",
+            data: order
+        });
+
+    } catch (error) {
+        console.log("Cancel Order Error:", error);
+
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+});
 // ==========================================
 // 🎯 Admin Panel API Routes
 // ==========================================
