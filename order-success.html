@@ -404,41 +404,77 @@ if (order.status === 'Pending') {
             container.innerHTML = html;
         }
 async function cancelOrder(orderId) {
-    if (!confirm("Are you sure you want to cancel this order?")) return;
+
+    if (!confirm("Are you sure you want to cancel this order?")) {
+        return;
+    }
 
     try {
-        // 🎯 সার্ভারে স্ট্যাটাস আপডেট
-        const response = await fetch(`http://localhost:3000/admin/orders/${orderId}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: 'Cancelled' })
-        });
+
+        const response = await fetch(
+            `http://localhost:3000/orders/${encodeURIComponent(orderId)}/cancel`,
+            {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            }
+        );
 
         const result = await response.json();
 
         if (!response.ok) {
-            alert(result.error || "Failed to cancel order on server.");
+            alert(result.message || "Failed to cancel order");
             return;
         }
 
-        // 🎯 লোকাল স্টোরেজেও আপডেট
+        // LocalStorage আপডেট
         let orders = JSON.parse(localStorage.getItem('orders')) || [];
-        const orderIndex = orders.findIndex(o => 
-            String(o.id) === String(orderId) || String(o.order_id) === String(orderId)
-        );
-        if (orderIndex > -1) {
-            orders[orderIndex].status = 'Cancelled';
-            localStorage.setItem('orders', JSON.stringify(orders));
+
+        orders = orders.map(order => {
+
+            if (
+                String(order.id) === String(orderId) ||
+                String(order.order_id) === String(orderId)
+            ) {
+                return {
+                    ...order,
+                    status: "Cancelled",
+                    cancelled_at: result.data.cancelled_at
+                };
+            }
+
+            return order;
+        });
+
+        localStorage.setItem('orders', JSON.stringify(orders));
+
+        // Last order আপডেট
+        let lastOrder = JSON.parse(localStorage.getItem('last_order'));
+
+        if (
+            lastOrder &&
+            (
+                String(lastOrder.id) === String(orderId) ||
+                String(lastOrder.order_id) === String(orderId)
+            )
+        ) {
+            lastOrder.status = "Cancelled";
+            lastOrder.cancelled_at = result.data.cancelled_at;
+
+            localStorage.setItem('last_order', JSON.stringify(lastOrder));
         }
 
-        alert("Order cancelled successfully.");
-        loadOrderDetails();
+        alert("Order cancelled successfully!");
+
+        // অর্ডার লিস্ট রিফ্রেশ
+        location.reload();
 
     } catch (error) {
         console.error("Cancel Order Error:", error);
-        alert("Network error. Could not cancel order.");
+        alert("Server connection failed!");
     }
-}
+}  
         // পেজ লোডে অর্ডার ডিটেইলস লোড
         loadOrderDetails();
     </script>
