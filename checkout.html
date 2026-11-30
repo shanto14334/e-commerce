@@ -590,8 +590,13 @@ function loadCartSummary() {
 }
 
         // ৩. অর্ডার প্লেস
-async function placeOrder() {
+
+            
+            // 🎯 ৩. লোকাল স্টোরেজে সেভ (একই ডাটা)
+            async function placeOrder() {
     // ইনপুট ভ্যালু নেওয়া
+    // URL থেকে রেফারেল কোড নিন
+ // একবার ব্যবহৃত হলে মুছে ফেলুন
     const name = document.getElementById('name').value.trim();
     const phone = document.getElementById('phone').value.trim();
     const address = document.getElementById('address').value.trim();
@@ -599,6 +604,25 @@ async function placeOrder() {
     const district = document.getElementById('district').value;
     const thana = document.getElementById('thana').value;
     const btn = document.getElementById('placeOrderBtn');
+     let buyNowItem = JSON.parse(localStorage.getItem('buy_now_item'));
+let localCartData = JSON.parse(localStorage.getItem('cart'));
+let cartItems = Array.isArray(localCartData) ? localCartData : [];
+
+// URL থেকে অর্ডারের ধরন নির্ধারণ
+const urlParams = new URLSearchParams(window.location.search);
+const isBuyNow = urlParams.get('type') === 'buy';
+
+let itemsToShow = [];
+
+if (isBuyNow && buyNowItem) {
+    itemsToShow = [buyNowItem];
+} else if (!isBuyNow && cartItems.length > 0) {
+    itemsToShow = cartItems;
+} else {
+    window.location.href = 'index.html';
+    return;
+}
+    console.log(itemsToShow)
     
     // ভ্যালিডেশন
     if (!phone || !address || !division || !district || !name || !thana) {
@@ -613,8 +637,14 @@ async function placeOrder() {
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing...';
     
     try {
+      // URL থেকে রেফারেল কোড নিন
+const urlParams = new URLSearchParams(window.location.search);
+const affiliateRef = urlParams.get('ref') || localStorage.getItem('affiliate_ref') || null;
+localStorage.removeItem('affiliate_ref'); // একবার ব্যবহৃত হলে মুছে ফেলুন  
+        
         // 🎯 ১. অর্ডারের সম্পূর্ণ ডাটা তৈরি (যা সার্ভারে যাবে এবং লোকাল স্টোরেজেও সেভ হবে)
         const newOrder = {
+            affiliate_ref: affiliateRef,
             id: 'ORD-' + Date.now(),
             order_id: 'ORD-' + Date.now(),
             date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
@@ -631,7 +661,7 @@ async function placeOrder() {
                 address: `${address}, ${thana}, ${district}, ${division}`
             },
             // অর্ডারের আইটেম
-            items: cartData.items.map(item => ({
+            items: itemsToShow.map(item => ({
                 id: item.id,
                 name: item.name,
                 thumbnail: item.thumbnail,
@@ -697,6 +727,103 @@ async function placeOrder() {
                 window.location.href = 'index.html';
             };
             
+ document.getElementById('popupCancelBtn').onclick = async () => {
+
+    const orderId = newOrder.id;
+
+    if (!orderId) {
+        alert("Order ID not found!");
+        return;
+    }
+
+    if (!confirm("Are you sure you want to cancel this order?")) {
+        return;
+    }
+
+    try {
+
+        const response = await fetch(
+            `/orders/${encodeURIComponent(orderId)}/cancel`,
+            {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            alert(result.message || "Failed to cancel order");
+            return;
+        }
+
+        // LocalStorage আপডেট
+        let orders = JSON.parse(localStorage.getItem('orders')) || [];
+
+        orders = orders.map(order => {
+
+            if (
+                String(order.id) === String(orderId) ||
+                String(order.order_id) === String(orderId)
+            ) {
+                return {
+                    ...order,
+                    status: "Cancelled",
+                    cancelled_at: result.data.cancelled_at
+                };
+            }
+
+            return order;
+        });
+
+        localStorage.setItem('orders', JSON.stringify(orders));
+
+        // Last order আপডেট
+        let lastOrder = JSON.parse(localStorage.getItem('last_order'));
+
+        if (
+            lastOrder &&
+            (
+                String(lastOrder.id) === String(orderId) ||
+                String(lastOrder.order_id) === String(orderId)
+            )
+        ) {
+            lastOrder.status = "Cancelled";
+            lastOrder.cancelled_at = result.data.cancelled_at;
+
+            localStorage.setItem('last_order', JSON.stringify(lastOrder));
+        }
+
+        alert("Order cancelled successfully!");
+
+        location.reload();
+
+    } catch (error) {
+        console.error("Cancel Order Error:", error);
+        alert("Server connection failed!");
+    }
+};           
+            
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-check-circle"></i> Confirm Order';
+            
+        } else {
+            alert(orderData.message || "Failed to place order.");
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-check-circle"></i> Confirm Order';
+        }
+        
+    } catch (error) {
+        console.log(error);
+        alert("Network error. Please try again.");
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-check-circle"></i> Confirm Order';
+    }
+}
+
+            
             document.getElementById('popupCancelBtn').onclick = () => {
                 if (confirm("Are you sure you want to cancel this order?")) {
                     let orders = JSON.parse(localStorage.getItem('orders')) || [];
@@ -737,21 +864,23 @@ function loadCheckoutProducts() {
     
     // 🎯 চেক করা buy_now_item আছে কিনা
     let buyNowItem = JSON.parse(localStorage.getItem('buy_now_item'));
-    let localCartData = JSON.parse(localStorage.getItem('cart'));
-    let cartItems = Array.isArray(localCartData) ? localCartData : [];
-    
-    // 🎯 যদি buy_now_item থাকে, তবে শুধু সেটিই দেখাবে
-    let itemsToShow = [];
-    if (buyNowItem) {
-        itemsToShow = [buyNowItem];
-    console.log(buyNowItem)    
-    } else if (cartItems.length > 0) {
-        itemsToShow = cartItems;
-    } else {
-        // 🎯 cart এবং buy_now_item দুটোই খালি হলে index.html-এ রিডাইরেক্ট
-        window.location.href = 'index.html';
-        return;
-    }
+let localCartData = JSON.parse(localStorage.getItem('cart'));
+let cartItems = Array.isArray(localCartData) ? localCartData : [];
+
+// URL থেকে অর্ডারের ধরন নির্ধারণ
+const urlParams = new URLSearchParams(window.location.search);
+const isBuyNow = urlParams.get('type') === 'buy';
+
+let itemsToShow = [];
+
+if (isBuyNow && buyNowItem) {
+    itemsToShow = [buyNowItem];
+} else if (!isBuyNow && cartItems.length > 0) {
+    itemsToShow = cartItems;
+} else {
+    window.location.href = 'index.html';
+    return;
+}
     
     if (itemsToShow.length === 0) {
    console.log(itemsToShow)     
@@ -811,7 +940,7 @@ function loadCheckoutProducts() {
     
     container.innerHTML = html;
     updateSummaryFromCart();
-}
+       }
 // 🔄 কোয়ান্টিটি আপডেট
 function updateCheckoutQty(productId, variant, newQty) {
     if(newQty < 1) return;
@@ -901,22 +1030,42 @@ function changeCheckoutVariant(productId, oldVariant, newVariant, clickedBtn) {
 }
 // 📊 সামারি আপডেট (সাবটোটাল পরিবর্তন হলে)
 function updateSummaryFromCart() {
-    // 🎯 buy_now_item চেক
+    
     let buyNowItem = JSON.parse(localStorage.getItem('buy_now_item'));
     let localCartData = JSON.parse(localStorage.getItem('cart'));
     let cartItems = Array.isArray(localCartData) ? localCartData : [];
-
-    let itemsToCalculate = buyNowItem ? [buyNowItem] : cartItems;
-
+    
+    // URL থেকে অর্ডারের ধরন নির্ধারণ
+    const urlParams = new URLSearchParams(window.location.search);
+    const isBuyNow = urlParams.get('type') === 'buy';
+    
+    let itemsToCalculate = [];
+    
+    if (isBuyNow && buyNowItem) {
+        itemsToCalculate = [buyNowItem];
+    }
+    else if (!isBuyNow && cartItems.length > 0) {
+        itemsToCalculate = cartItems;
+    }
+    
+    // Subtotal হিসাব
     let subTotal = 0;
+    
     itemsToCalculate.forEach(item => {
-        const price = item.has_discount ? item.discounted_price : item.base_price;
-        subTotal += price * item.quantity;
+        const price = Number(
+            item.has_discount ? item.discounted_price : item.base_price
+        ) || 0;
+        
+        const quantity = Number(item.quantity) || 0;
+        
+        subTotal += price * quantity;
     });
-
+    
     subTotalAmount = subTotal;
+    
     document.getElementById('subTotal').innerText = `৳${subTotalAmount}`;
     document.getElementById('shippingCost').innerText = `৳${deliveryCharge}`;
+    
     updateGrandTotal();
 }
 
