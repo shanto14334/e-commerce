@@ -822,42 +822,6 @@ localStorage.removeItem('affiliate_ref'); // একবার ব্যবহৃ�
         btn.innerHTML = '<i class="fa-solid fa-check-circle"></i> Confirm Order';
     }
 }
-
-            
-            document.getElementById('popupCancelBtn').onclick = () => {
-                if (confirm("Are you sure you want to cancel this order?")) {
-                    let orders = JSON.parse(localStorage.getItem('orders')) || [];
-                    const idx = orders.findIndex(o => o.id === newOrder.id);
-                    if (idx > -1) {
-                        orders[idx].status = 'Cancelled';
-                        localStorage.setItem('orders', JSON.stringify(orders));
-                    }
-                    let last = JSON.parse(localStorage.getItem('last_order'));
-                    if (last && last.id === newOrder.id) {
-                        last.status = 'Cancelled';
-                        localStorage.setItem('last_order', JSON.stringify(last));
-                    }
-                    alert("Order cancelled successfully.");
-                    window.location.href = 'index.html';
-                }
-            };
-            
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fa-solid fa-check-circle"></i> Confirm Order';
-            
-        } else {
-            alert(orderData.message || "Failed to place order.");
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fa-solid fa-check-circle"></i> Confirm Order';
-        }
-        
-    } catch (error) {
-        console.log(error);
-        alert("Network error. Please try again.");
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-check-circle"></i> Confirm Order';
-    }
-}
 // 🛒 চেকআউট পেজে প্রোডাক্ট লোড
 function loadCheckoutProducts() {
     const container = document.getElementById('checkoutProducts');
