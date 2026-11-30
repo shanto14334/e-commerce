@@ -2,18 +2,223 @@ const express = require("express");
 const cors = require("cors");
 const fs = require('fs');
 const path = require('path');
-
+const API_KEY = "6Na4xhFqj5KYARNMybPyPLrFSRA2vJgW";
+const SECRET_KEY = "AYXhVNFkcaQDa0IASayq8A35TG6tcPm3pwqTwYY5OJ6geNnwc4FKrAPyJ1Jn4ZW7";
+// 🌐 গ্লোবাল ক্যাশ ভেরিয়েবল
 // 🎯 অর্ডার সেভ করার ফাইলের পাথ
 const ordersFilePath = path.join(__dirname, 'orders.json');
 const app = express();
 // 👇 এই লাইনটি অবশ্যই থাকতে হবে
 app.use(express.json()); 
 app.use(cors());
+
+
+
+// ==========================================
+// DYNAMIC PRODUCT SEO ROUTE
+// ==========================================
+
+app.get("/single-product.html", async (req, res) => {
+    try {
+        const productId = req.query.id;
+
+        if (!productId || !/^\d+$/.test(productId)) {
+            return res.status(400).send("Invalid Product ID");
+        }
+
+        // Merrono থেকে প্রোডাক্ট ডাটা নেওয়া
+        const response = await fetch(
+            `https://merrono.com/api/v3/products/${productId}`,
+            {
+                method: "GET",
+                headers: {
+                    "Accept": "application/json",
+                    "X-API-KEY": API_KEY,
+                    "X-SECRET-KEY": SECRET_KEY
+                }
+            }
+        );
+
+        if (!response.ok) {
+            return res.status(response.status).send("Product not found");
+        }
+
+        const data = await response.json();
+
+        if (!data.data) {
+            return res.status(404).send("Product not found");
+        }
+
+        // আপনার বিদ্যমান Discount Function ব্যবহার
+        let product = data.data;
+        const discountedProduct = applyDiscount(product);
+
+        if (discountedProduct) {
+            product = discountedProduct;
+        }
+
+        // Product Information
+        const name = product.name || "KankritGadgets Product";
+
+        const description = product.description
+            ? product.description
+                .replace(/<[^>]*>/g, "")
+                .replace(/\s+/g, " ")
+                .trim()
+                .substring(0, 300)
+            : "KankritGadgets - আপনার বিশ্বস্ত অনলাইন শপ";
+
+        const price = Number(
+            product.has_discount
+                ? product.discounted_price
+                : product.base_price
+        ) || 0;
+
+        const imageUrl = product.thumbnail
+            ? (
+                /^https?:\/\//i.test(product.thumbnail)
+                    ? product.thumbnail
+                    : `https://merrono.com/${product.thumbnail.replace(/^\/+/, "")}`
+            )
+            : "";
+
+        // Render URL
+        const baseUrl = `${req.protocol}://${req.get("host")}`;
+
+        const productUrl =
+            `${baseUrl}/single-product.html?id=${encodeURIComponent(productId)}`;
+
+        // HTML Escape
+        const escapeHTML = (value) => String(value).replace(
+            /[&<>"']/g,
+            char => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            })[char]
+        );
+
+        // HTML File Read
+        let html = await fs.promises.readFile(
+            path.join(__dirname, "single-product.html"),
+            "utf8"
+        );
+
+        // পুরোনো SEO Meta Tag সরানো
+        function removeMeta(attr, value) {
+            const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+            const regex = new RegExp(
+                `<meta\\b(?=[^>]*\\b${attr}\\s*=\\s*["']${escaped}["'])[^>]*>`,
+                "gi"
+            );
+
+            html = html.replace(regex, "");
+        }
+
+        [
+            ["name", "description"],
+            ["name", "twitter:card"],
+            ["name", "twitter:title"],
+            ["name", "twitter:description"],
+            ["name", "twitter:image"],
+            ["property", "og:title"],
+            ["property", "og:description"],
+            ["property", "og:image"],
+            ["property", "og:url"],
+            ["property", "og:type"],
+            ["property", "og:site_name"],
+            ["property", "og:locale"],
+            ["property", "product:price:amount"],
+            ["property", "product:price:currency"]
+        ].forEach(([attr, value]) => removeMeta(attr, value));
+
+        // পুরোনো Title এবং Canonical সরানো
+        html = html.replace(
+            /<title\b[^>]*>[\s\S]*?<\/title>/i,
+            ""
+        );
+
+        html = html.replace(
+            /<link\b(?=[^>]*\brel=["']canonical["'])[^>]*>/gi,
+            ""
+        );
+
+        // নতুন SEO Meta Tags
+        const metaTags = `
+<title>${escapeHTML(name)} - KankritGadgets</title>
+
+<meta name="description" content="${escapeHTML(description)}">
+
+<meta property="og:title" content="${escapeHTML(name)} - NextShop">
+<meta property="og:description" content="${escapeHTML(description)}">
+${imageUrl ? `<meta property="og:image" content="${escapeHTML(imageUrl)}">` : ""}
+<meta property="og:url" content="${escapeHTML(productUrl)}">
+<meta property="og:type" content="product">
+<meta property="og:site_name" content="NextShop">
+<meta property="og:locale" content="bn_BD">
+
+<meta property="product:price:amount" content="${price}">
+<meta property="product:price:currency" content="BDT">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${escapeHTML(name)} - NextShop">
+<meta name="twitter:description" content="${escapeHTML(description)}">
+${imageUrl ? `<meta name="twitter:image" content="${escapeHTML(imageUrl)}">` : ""}
+
+<link rel="canonical" href="${escapeHTML(productUrl)}">
+`;
+
+        // Google Product Structured Data
+        const structuredData = {
+            "@context": "https://schema.org",
+            "@type": "Product",
+            "name": name,
+            "description": description,
+            "sku": String(product.id || productId),
+            "url": productUrl,
+            ...(imageUrl ? { "image": [imageUrl] } : {}),
+            "offers": {
+                "@type": "Offer",
+                "url": productUrl,
+                "priceCurrency": "BDT",
+                "price": price,
+                "seller": {
+                    "@type": "Organization",
+                    "name": "KankritGadgets"
+                }
+            }
+        };
+
+        const jsonLD = `
+<script type="application/ld+json">
+${JSON.stringify(structuredData).replace(/</g, "\\u003c")}
+</script>
+`;
+
+        // Head এর মধ্যে SEO বসানো
+        html = html.replace(
+            /<\/head>/i,
+            `${metaTags}\n${jsonLD}\n</head>`
+        );
+
+        // HTML পাঠানো
+        res.set("Content-Type", "text/html; charset=utf-8");
+        res.set("Cache-Control", "no-cache");
+
+        res.send(html);
+
+    } catch (error) {
+        console.error("Product SEO Error:", error);
+
+        res.status(500).send("Failed to load product page");
+    }
+});
+    
 // 🎯 স্ট্যাটিক ফাইল সার্ভ করা (এটি জরুরি)
 app.use(express.static(__dirname));
-const API_KEY = "6Na4xhFqj5KYARNMybPyPLrFSRA2vJgW";
-const SECRET_KEY = "AYXhVNFkcaQDa0IASayq8A35TG6tcPm3pwqTwYY5OJ6geNnwc4FKrAPyJ1Jn4ZW7";
-// 🌐 গ্লোবাল ক্যাশ ভেরিয়েবল
 let cachedProducts = null; 
 let isCacheReady = false;
 // 🎯 হেল্পার ফাংশন: প্রোডাক্ট ID থেকে ফিক্সড ডিসকাউন্ট বের করা
