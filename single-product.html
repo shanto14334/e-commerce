@@ -862,7 +862,7 @@ async function loadRelatedPage(page) {
     }
     
     try {
-        const response = await fetch(`http://localhost:3000/products/${relatedCurrentProductId}/related?page=${page}`);
+        const response = await fetch(`/products/${relatedCurrentProductId}/related?page=${page}`);
         
         if (response.ok) {
             const result = await response.json();
