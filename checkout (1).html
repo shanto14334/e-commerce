@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - NextShop</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-color: #4a3aff;
+            --text-dark: #333;
+            --text-light: #777;
+            --bg-gray: #f5f6f8;
+            --border-color: #e0e0e0;
+            --red-badge: #ff4757;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Hind Siliguri', 'Poppins', sans-serif;
+            background: var(--bg-gray);
+            color: var(--text-dark);
+            max-width: 480px;
+            margin: 0 auto;
+            padding-bottom: 80px;
+        }
+
+        /* Header */
+        .header {
+            display: flex; align-items: center; padding: 15px;
+            background: #fff; position: sticky; top: 0; z-index: 100;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .back-btn { font-size: 20px; color: var(--text-dark); margin-right: 15px; text-decoration: none; }
+        .header-title { font-size: 16px; font-weight: 600; }
+
+        .checkout-container { padding: 15px; }
+        
+        /* Section Cards */
+        .section-card {
+            background: #fff; border-radius: 10px; padding: 15px; margin-bottom: 15px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .section-title {
+            font-size: 15px; font-weight: 600; margin-bottom: 15px;
+            border-bottom: 1px solid var(--border-color); padding-bottom: 8px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .section-title i { color: var(--primary-color); }
+
+        /* Form */
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 13px; color: var(--text-light); margin-bottom: 5px; }
+        .form-group input, .form-group textarea {
+            width: 100%; padding: 10px; border: 1px solid var(--border-color);
+            border-radius: 6px; font-family: 'Hind Siliguri', sans-serif; font-size: 14px;
+            outline: none; transition: 0.2s;
+        }
+        .form-group input:focus, .form-group textarea:focus { border-color: var(--primary-color); }
+
+        /* Payment Methods */
+        .payment-option {
+            display: flex; align-items: center; gap: 10px; padding: 12px;
+            border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 10px; cursor: pointer;
+            transition: 0.2s;
+        }
+        .payment-option.active { border-color: var(--primary-color); background: #f0f4ff; }
+        .payment-option input[type="radio"] { accent-color: var(--primary-color); width: 18px; height: 18px; }
+        .payment-option label { font-size: 14px; font-weight: 500; flex: 1; cursor: pointer; }
+        .payment-option img { width: 30px; height: 30px; object-fit: contain; }
+
+        /* Order Summary */
+        .summary-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
+        .summary-row.total { 
+            font-weight: 700; font-size: 18px; border-top: 1px solid var(--border-color); 
+            padding-top: 10px; color: var(--primary-color); margin-top: 5px;
+        }
+
+        /* Place Order Button */
+        .place-order-btn {
+            position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+            width: 100%; max-width: 480px; background: var(--primary-color); color: #fff;
+            border: none; padding: 15px; font-size: 16px; font-weight: 600; 
+            cursor: pointer; z-index: 100;
+        }
+        /* Checkout Products Styling */
+.checkout-item {
+    display: flex; gap: 12px; padding: 10px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+.checkout-item:last-child { border-bottom: none; }
+
+.checkout-item img {
+    width: 60px; height: 60px; object-fit: cover; border-radius: 8px;
+    border: 1px solid var(--border-color);
+}
+
+.checkout-item-details { flex: 1; }
+.checkout-item-title { font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+
+/* Variant Buttons */
+.checkout-variant-options { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 5px; }
+.checkout-variant-btn {
+    padding: 2px 8px; border: 1px solid var(--border-color); background: #fff;
+    border-radius: 4px; font-size: 10px; cursor: pointer; transition: 0.2s;
+}
+.checkout-variant-btn.active { border-color: var(--primary-color); background: #f0f4ff; color: var(--primary-color); font-weight: 600; }
+.checkout-variant-btn.disabled { opacity: 0.5; cursor: not-allowed; text-decoration: line-through; }
+
+/* Quantity & Remove */
+.checkout-item-actions {
+    display: flex; justify-content: space-between; align-items: center; margin-top: 5px;
+}
+.checkout-qty {
+    display: flex; align-items: center; border: 1px solid var(--border-color);
+    border-radius: 4px; overflow: hidden;
+}
+.checkout-qty button { background: var(--bg-gray); border: none; padding: 2px 8px; cursor: pointer; font-size: 12px; }
+.checkout-qty input { width: 30px; border: none; text-align: center; font-size: 12px; outline: none; }
+
+.checkout-remove-btn {
+    color: var(--red-badge); background: none; border: none; font-size: 12px; cursor: pointer;
+}
+        .place-order-btn:disabled { background: #a0a0a0; cursor: not-allowed; }
+
+        /* Loader */
+        .loader { text-align: center; padding: 20px; color: var(--text-light); }
+        /* Success Modal Popup */
+.modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.5); z-index: 2000;
+    display: flex; justify-content: center; align-items: center;
+    padding: 20px;
+}
+.modal-content {
+    background: #fff; border-radius: 15px; padding: 25px 20px;
+    text-align: center; width: 100%; max-width: 350px;
+    animation: popIn 0.3s ease-out;
+}
+@keyframes popIn {
+    0% { transform: scale(0.8); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+.modal-icon {
+    width: 60px; height: 60px; background: #d4edda;
+    color: var(--success-color); border-radius: 50%;
+    display: flex; justify-content: center; align-items: center;
+    font-size: 28px; margin: 0 auto 15px;
+}
+.modal-title {
+    font-size: 20px; font-weight: 700;
+    color: var(--success-color); margin-bottom: 8px;
+}
+.modal-message {
+    font-size: 14px; color: var(--text-light); margin-bottom: 15px;
+}
+.modal-btn {
+    width: 100%; padding: 12px; border-radius: 8px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    display: flex; justify-content: center; align-items: center; gap: 8px;
+    border: none;
+}
+/* 🎯 Location Grid (Horizontal 3 Columns) */
+.location-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr); /* 🎯 সবসময় ৩টি কলাম পাশাপাশি */
+    gap: 10px; /* সিলেক্টগুলোর মাঝে দূরত্ব */
+    margin-bottom: 15px;
+    width: 100%;
+}
+
+/* 🎯 Form Group */
+.location-grid .form-group {
+    margin-bottom: 0;
+    width: 100%;
+}
+
+/* 🎯 Label */
+.location-grid label {
+    display: block;
+    font-size: 12px; /* ছোট স্ক্রিনে ফিট করার জন্য একটু ছোট */
+    font-weight: 600;
+    color: var(--text-dark);
+    margin-bottom: 5px;
+    white-space: nowrap; /* লেবেল যেন ভেঙে না যায় */
+}
+
+/* 🎯 Select Box */
+.form-select {
+    width: 100%;
+    padding: 10px 25px 10px 10px; /* ডানদিকে তীরের জন্য জায়গা */
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-family: 'Hind Siliguri', sans-serif;
+    font-size: 13px;
+    color: var(--text-dark);
+    background-color: #fff;
+    outline: none;
+    cursor: pointer;
+    transition: 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    box-sizing: border-box;
+    
+    /* 🎯 কাস্টম ড্রপডাউন তীর */
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-size: 12px;
+}
+
+/* 🎯 Focus Effect */
+.form-select:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(74, 58, 255, 0.1);
+}
+
+/* 🎯 Placeholder Color */
+.form-select option[value=""] {
+    color: var(--text-light);
+}
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <a href="cart.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a>
+        <div class="header-title">Checkout</div>
+    </header>
+
+    <div class="checkout-container">
+        
+        <!-- Shipping Address -->
+<!-- Shipping Address -->
+<div class="section-card">
+    <div class="section-title"><i class="fa-solid fa-location-dot"></i> Shipping Address</div>
+ <div class="form-group">
+    <label>আপনার নাম *</label>
+    <input type="text" id="name" placeholder="Your Name">
+</div>   
+    <div class="form-group">
+        <label>মোবাইল নাম্বার *</label>
+        <input type="tel" id="phone" placeholder="01XXXXXXXXX">
+    </div>
+    
+    <div class="form-group">
+        <label>গ্রাম / রাস্তা / এলাকার নাম *</label>
+        <textarea id="address" rows="2" placeholder="House, Road, Area"></textarea>
+    </div>
+    
+<div class="location-grid">
+    <!-- Division Select -->
+    <div class="form-group">
+        <label for="division">বিভাগ *</label>
+        <select id="division" onchange="loadDistricts()" class="form-select">
+            <option value="">বিভাগ নির্বাচন করুন</option>
+        </select>
+    </div>
+    
+    <!-- District Select -->
+    <div class="form-group">
+        <label for="district">জেলা *</label>
+        <select id="district" onchange="loadThanas()" class="form-select">
+            <option value="">জেলা নির্বাচন করুন</option>
+        </select>
+    </div>
+    
+    <!-- Thana Select -->
+    <div class="form-group">
+        <label for="thana">থানা *</label>
+        <select id="thana" class="form-select" onchange="updateGrandTotal()">
+            <option value="">থানা নির্বাচন করুন</option>
+        </select>
+    </div>
+</div>
+</div>
+
+        <!-- Payment Method -->
+        <div class="section-card">
+            <div class="section-title"><i class="fa-solid fa-credit-card"></i> Payment Method</div>
+            <div id="paymentMethods">
+                <div class="loader"><i class="fa-solid fa-spinner fa-spin"></i> Loading...</div>
+            </div>
+        </div>
+<!-- Product Details (Cart Items) -->
+<div class="section-card">
+    <div class="section-title"><i class="fa-solid fa-bag-shopping"></i> Your Items</div>
+    <div id="checkoutProducts">
+        <div class="loader"><i class="fa-solid fa-spinner fa-spin"></i> Loading...</div>
+    </div>
+</div>
+        <!-- Order Summary -->
+<!-- Order Summary -->
+<div class="section-card">
+    <div class="section-title"><i class="fa-solid fa-receipt"></i> Order Summary</div>
+    <div id="orderSummary">
+        <div class="summary-row"><span>Subtotal:</span> <span id="subTotal">৳0</span></div>
+        <div class="summary-row"><span>Shipping:</span> <span id="shippingCost">৳0</span></div>
+        <div class="summary-row total"><span>Total:</span> <span id="grandTotal">৳0</span></div>
+    </div>
+</div>
+
+    </div>
+
+    <button class="place-order-btn" id="placeOrderBtn" onclick="placeOrder()">
+        <i class="fa-solid fa-check-circle"></i> Confirm Order
+    </button>
+
+
+<!-- 🎯 Order Confirmation Popup Modal -->
+<div class="modal-overlay" id="orderSuccessModal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-icon">
+            <i class="fa-solid fa-check"></i>
+        </div>
+        <h2 class="modal-title">Order Confirmed!</h2>
+        <p class="modal-message">Your order has been placed successfully.</p>
+        
+        <!-- Order Summary -->
+        <div class="popup-order-summary" style="text-align: left; margin: 15px 0;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px;">
+                <span style="color: var(--text-light);">Order ID:</span>
+                <span id="popupOrderId" style="font-weight: 600;">#N/A</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px;">
+                <span style="color: var(--text-light);">Total Amount:</span>
+                <span id="popupOrderTotal" style="font-weight: 700; color: var(--primary-color);">৳0</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 14px;">
+                <span style="color: var(--text-light);">Status:</span>
+                <span id="popupOrderStatus" style="font-weight: 600; color: #ff9800;">Pending</span>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 20px;">
+            <button class="modal-btn" id="popupViewDetailsBtn" style="background: var(--primary-color);">
+                <i class="fa-solid fa-eye"></i> View Details
+            </button>
+            <button class="modal-btn" id="popupCancelBtn" style="background: var(--danger-color);">
+                <i class="fa-solid fa-times"></i> Cancel Order
+            </button>
+            <button class="modal-btn" id="popupContinueBtn" style="background: #fff; color: var(--text-dark); border: 1px solid var(--border-color);">
+                <i class="fa-solid fa-bag-shopping"></i> Continue Shopping
+            </button>
+        </div>
+    </div>
+</div>
+    <script>
+        let selectedPaymentMethod = null;
+        let cartData = null;
+
+// 📍 বাংলাদেশের বিভাগ ও জেলা ডাটা
+const bangladeshData = {
+    "ঢাকা": {
+        "ঢাকা": ["আদাবর", "বাড্ডা", "বনানী", "ক্যান্টনমেন্ট", "চকবাজার", "দক্ষিণখান", "দারুস সালাম", "ধানমন্ডি", "গেন্ডারিয়া", "গুলশান", "হাতিরঝিল", "যাত্রাবাড়ী", "কাফরুল", "কলাবাগান", "কামরাঙ্গীরচর", "খিলগাঁও", "কোতোয়ালী", "লালবাগ", "মিরপুর", "মোহাম্মদপুর", "মতিঝিল", "মুগদা", "নিউ মার্কেট", "পল্লবী", "পল্টন", "রমনা", "রামপুরা", "সবুজবাগ", "শাহবাগ", "শাহআলী", "শেরে বাংলা নগর", "শ্যামপুর", "সূত্রাপুর", "তেজগাঁও", "তুরাগ", "উত্তরা", "উত্তরখান", "ভাটারা"],
+        "গাজীপুর": ["গাজীপুর সদর", "কালিয়াকৈর", "কালীগঞ্জ", "কাপাসিয়া", "শ্রীপুর", "টঙ্গী"],
+        "নারায়ণগঞ্জ": ["আড়াইহাজার", "বন্দর", "নারায়ণগঞ্জ সদর", "রূপগঞ্জ", "সোনারগাঁও", "সিদ্ধিরগঞ্জ", "ফতুল্লা"],
+        "টাঙ্গাইল": ["বাসাইল", "ভূঞাপুর", "দেলদুয়ার", "ধনবাড়ী", "ঘাটাইল", "গোপালপুর", "কালিহাতী", "মধুপুর", "মির্জাপুর", "নাগরপুর", "সখীপুর", "টাঙ্গাইল সদর"],
+        "কিশোরগঞ্জ": ["অষ্টগ্রাম", "বাজিতপুর", "ভৈরব", "হোসেনপুর", "ইটনা", "করিমগঞ্জ", "কটিয়াদী", "কিশোরগঞ্জ সদর", "কুলিয়ারচর", "মিঠামইন", "নিকলী", "পাকুন্দিয়া", "তাড়াইল"],
+        "মানিকগঞ্জ": ["দৌলতপুর", "ঘিওর", "হরিরামপুর", "মানিকগঞ্জ সদর", "সাটুরিয়া", "শিবালয়", "সিংগাইর"],
+        "মুন্সিগঞ্জ": ["গজারিয়া", "লৌহজং", "মুন্সিগঞ্জ সদর", "সিরাজদিখান", "শ্রীনগর", "টংগীবাড়ী"],
+        "নরসিংদী": ["বেলাবো", "মনোহরদী", "নরসিংদী সদর", "পলাশ", "রায়পুরা", "শিবপুর"],
+        "ফরিদপুর": ["আলফাডাঙ্গা", "ভাঙ্গা", "বোয়ালমারী", "চরভদ্রাসন", "ফরিদপুর সদর", "মধুখালী", "নগরকান্দা", "সদরপুর", "সালথা"],
+        "গোপালগঞ্জ": ["গোপালগঞ্জ সদর", "কাশিয়ানী", "কোটালীপাড়া", "মুকসুদপুর", "টুংগীপাড়া"],
+        "মাদারীপুর": ["কালকিনি", "মাদারীপুর সদর", "রাজৈর", "শিবচর", "ডাসার"],
+        "রাজবাড়ী": ["বালিয়াকান্দি", "গোয়ালন্দ", "কালুখালী", "পাংশা", "রাজবাড়ী সদর"],
+        "শরীয়তপুর": ["ভেদরগঞ্জ", "ডামুড্যা", "গোসাইরহাট", "নড়িয়া", "শরীয়তপুর সদর", "জাজিরা"]
+    },
+    "চট্টগ্রাম": {
+        "চট্টগ্রাম": ["আনোয়ারা", "বাঁশখালী", "বায়েজিদ", "চাঁদগাঁও", "ডাবল মুরিং", "হালিশহর", "কোতোয়ালী", "পাহাড়তলী", "পাঁচলাইশ", "পটিয়া", "পতেঙ্গা", "রাউজান", "রাঙ্গুনিয়া", "সীতাকুণ্ড", "মিরসরাই", "সন্দ্বীপ", "ফটিকছড়ি", "বাকলিয়া", "চকবাজার", "ইপিজেড", "কর্ণফুলী"],
+        "কক্সবাজার": ["চকরিয়া", "কক্সবাজার সদর", "কুতুবদিয়া", "মহেশখালী", "রামু", "টেকনাফ", "উখিয়া", "পেকুয়া"],
+        "কুমিল্লা": ["আদর্শ সদর", "বরুড়া", "ব্রাহ্মণপাড়া", "বুড়িচং", "চান্দিনা", "চৌদ্দগ্রাম", "দাউদকান্দি", "দেবিদ্বার", "হোমনা", "লাকসাম", "মেঘনা", "মনোহরগঞ্জ", "মুরাদনগর", "নাঙ্গলকোট", "সদর দক্ষিণ", "তিতাস"],
+        "নোয়াখালী": ["বেগমগঞ্জ", "চাটখিল", "কোম্পানীগঞ্জ", "হাতিয়া", "কবিরহাট", "সেনবাগ", "সোনাইমুড়ী", "সুবর্ণচর", "নোয়াখালী সদর"],
+        "ফেনী": ["ছাগলনাইয়া", "দাগনভূঞা", "ফেনী সদর", "ফুলগাজী", "পরশুরাম", "সোনাগাজী"],
+        "লক্ষ্মীপুর": ["কমলনগর", "লক্ষ্মীপুর সদর", "রায়পুর", "রামগঞ্জ", "রামগতি"],
+        "চাঁদপুর": ["চাঁদপুর সদর", "ফরিদগঞ্জ", "হাইমচর", "হাজীগঞ্জ", "কচুয়া", "মতলব দক্ষিণ", "মতলব উত্তর", "শাহরাস্তি"],
+        "ব্রাহ্মণবাড়িয়া": ["আখাউড়া", "আশুগঞ্জ", "বাঞ্ছারামপুর", "বিজয়নগর", "ব্রাহ্মণবাড়িয়া সদর", "কসবা", "নবীনগর", "নাসিরনগর", "সরাইল"],
+        "রাঙ্গামাটি": ["বাঘাইছড়ি", "বরকল", "কাপ্তাই", "কাউখালী", "জুরাছড়ি", "লংগদু", "নানিয়ারচর", "রাজস্থলী", "রাঙ্গামাটি সদর"],
+        "খাগড়াছড়ি": ["দীঘিনালা", "খাগড়াছড়ি সদর", "লক্ষ্মীছড়ি", "মহালছড়ি", "মানিকছড়ি", "মাটিরাঙ্গা", "পানছড়ি", "রামগড়"],
+        "বান্দরবান": ["আলীকদম", "বান্দরবান সদর", "লামা", "নাইক্ষ্যংছড়ি", "রোয়াংছড়ি", "রুমা", "থানচি"]
+    },
+    "রাজশাহী": {
+        "রাজশাহী": ["বাগা", "বাগমারা", "বোয়ালিয়া", "চারঘাট", "দুর্গাপুর", "গোদাগাড়ী", "মতিহার", "মোহনপুর", "পবা", "পুঠিয়া", "রাজপাড়া", "শাহ মখদুম", "তানোর"],
+        "বগুড়া": ["আদমদীঘি", "বগুড়া সদর", "ধুনট", "ধুপচাঁচিয়া", "গাবতলী", "কাহালু", "নন্দীগ্রাম", "সারিয়াকান্দি", "শাজাহানপুর", "শেরপুর", "শিবগঞ্জ", "সোনাতলা"],
+        "পাবনা": ["আটঘরিয়া", "বেড়া", "ভাঙ্গুড়া", "চাটমোহর", "ফরিদপুর", "ঈশ্বরদী", "পাবনা সদর", "সাঁথিয়া", "সুজানগর"],
+        "সিরাজগঞ্জ": ["বেলকুচি", "চৌহালী", "কামারখন্দ", "কাজীপুর", "রায়গঞ্জ", "শাহজাদপুর", "সিরাজগঞ্জ সদর", "তাড়াশ", "উল্লাপাড়া"],
+        "নাটোর": ["বাগাতিপাড়া", "বড়াইগ্রাম", "গুরুদাসপুর", "লালপুর", "নাটোর সদর", "সিংড়া", "নলডাঙ্গা"],
+        "নওগাঁ": ["আত্রাই", "বদলগাছী", "ধামইরহাট", "মান্দা", "মহাদেবপুর", "নওগাঁ সদর", "নিয়ামতপুর", "পত্নীতলা", "পোরশা", "রাণীনগর", "সাপাহার"],
+        "চাঁপাইনবাবগঞ্জ": ["ভোলাহাট", "চাঁপাইনবাবগঞ্জ সদর", "গোমস্তাপুর", "নাচোল", "শিবগঞ্জ"],
+        "জয়পুরহাট": ["আক্কেলপুর", "জয়পুরহাট সদর", "কালাই", "ক্ষেতলাল", "পাঁচবিবি"]
+    },
+    "খুলনা": {
+        "খুলনা": ["বটিয়াঘাটা", "দাকোপ", "দৌলতপুর", "ডুমুরিয়া", "দিঘলিয়া", "খালিশপুর", "খানজাহান আলী", "কোতোয়ালী", "ফুলতলা", "রূপসা", "সোনাডাঙ্গা", "তেরখাদা"],
+        "যশোর": ["অভয়নগর", "বাঘারপাড়া", "চৌগাছা", "ঝিকরগাছা", "কেশবপুর", "যশোর সদর", "মণিরামপুর", "শার্শা"],
+        "সাতক্ষীরা": ["আশাশুনি", "দেবহাটা", "কলারোয়া", "কালীগঞ্জ", "সাতক্ষীরা সদর", "শ্যামনগর", "তালা"],
+        "বাগেরহাট": ["বাগেরহাট সদর", "চিতলমারী", "ফকিরহাট", "কচুয়া", "মোল্লাহাট", "মোংলা", "মোড়েলগঞ্জ", "রামপাল", "শরণখোলা"],
+        "কুষ্টিয়া": ["ভেড়ামারা", "দৌলতপুর", "খোকসা", "কুমারখালী", "কুষ্টিয়া সদর", "মিরপুর"],
+        "ঝিনাইদহ": ["হরিণাকুণ্ডু", "ঝিনাইদহ সদর", "কালীগঞ্জ", "কোটচাঁদপুর", "মহেশপুর", "শৈলকুপা"],
+        "মাগুরা": ["মাগুরা সদর", "মোহাম্মদপুর", "শালিখা", "শ্রীপুর"],
+        "মেহেরপুর": ["গাংনী", "মেহেরপুর সদর", "মুজিবনগর"],
+        "নড়াইল": ["কালিয়া", "লোহাগড়া", "নড়াইল সদর"],
+        "চুয়াডাঙ্গা": ["আলমডাঙ্গা", "চুয়াডাঙ্গা সদর", "দামুড়হুদা", "জীবননগর"]
+    },
+    "বরিশাল": {
+        "বরিশাল": ["আগৈলঝাড়া", "বাবুগঞ্জ", "বাকেরগঞ্জ", "বানারীপাড়া", "বরিশাল সদর", "গৌরনদী", "হিজলা", "মেহেন্দিগঞ্জ", "মুলাদী", "উজিরপুর"],
+        "পটুয়াখালী": ["বাউফল", "দশমিনা", "দুমকি", "গলাচিপা", "কলাপাড়া", "মির্জাগঞ্জ", "পটুয়াখালী সদর", "রাঙ্গাবালী"],
+        "ভোলা": ["ভোলা সদর", "বোরহানউদ্দিন", "চরফ্যাশন", "দৌলতখান", "লালমোহন", "মনপুরা", "তজুমদ্দিন"],
+        "পিরোজপুর": ["ভান্ডারিয়া", "কাউখালী", "মঠবাড়িয়া", "নাজিরপুর", "নেছারাবাদ", "পিরোজপুর সদর", "জিয়ানগর"],
+        "বরগুনা": ["আমতলী", "বামনা", "বরগুনা সদর", "বেতাগী", "পাথরঘাটা", "তালতলী"],
+        "ঝালকাঠি": ["ঝালকাঠি সদর", "কাঠালিয়া", "নলছিটি", "রাজাপুর"]
+    },
+    "সিলেট": {
+        "সিলেট": ["বালাগঞ্জ", "বিয়ানীবাজার", "বিশ্বনাথ", "কোম্পানীগঞ্জ", "দক্ষিণ সুরমা", "ফেঞ্চুগঞ্জ", "গোলাপগঞ্জ", "গোয়াইনঘাট", "জৈন্তাপুর", "কানাইঘাট", "ওসমানী নগর", "সিলেট সদর", "জকিগঞ্জ"],
+        "মৌলভীবাজার": ["বড়লেখা", "জুড়ী", "কমলগঞ্জ", "কুলাউড়া", "মৌলভীবাজার সদর", "রাজনগর", "শ্রীমঙ্গল"],
+        "হবিগঞ্জ": ["আজমিরীগঞ্জ", "বাহুবল", "বানিয়াচং", "চুনারুঘাট", "হবিগঞ্জ সদর", "লাখাই", "মাধবপুর", "নবীগঞ্জ", "শায়েস্তাগঞ্জ"],
+        "সুনামগঞ্জ": ["বিশ্বম্ভরপুর", "ছাতক", "দিরাই", "ধর্মপাশা", "দোয়ারাবাজার", "জগন্নাথপুর", "জামালগঞ্জ", "শাল্লা", "সুনামগঞ্জ সদর", "তাহিরপুর", "শান্তিগঞ্জ"]
+    },
+    "রংপুর": {
+        "রংপুর": ["বদরগঞ্জ", "গঙ্গাচড়া", "কাউনিয়া", "রংপুর সদর", "মিঠাপুকুর", "পীরগাছা", "পীরগঞ্জ", "তারাগঞ্জ"],
+        "দিনাজপুর": ["বিরামপুর", "বীরগঞ্জ", "বিরল", "বোচাগঞ্জ", "চিরিরবন্দর", "দিনাজপুর সদর", "ফুলবাড়ী", "ঘোড়াঘাট", "হাকিমপুর", "কাহারোল", "খানসামা", "নবাবগঞ্জ", "পার্বতীপুর"],
+        "কুড়িগ্রাম": ["ভুরুঙ্গামারী", "চর রাজিবপুর", "চিলমারী", "কুড়িগ্রাম সদর", "নাগেশ্বরী", "ফুলবাড়ী", "রাজারহাট", "রৌমারী", "উলিপুর"],
+        "গাইবান্ধা": ["ফুলছড়ি", "গাইবান্ধা সদর", "গোবিন্দগঞ্জ", "পলাশবাড়ী", "সাদুল্লাপুর", "সাঘাটা", "সুন্দরগঞ্জ"],
+        "লালমনিরহাট": ["আদিতমারী", "হাতীবান্ধা", "কালীগঞ্জ", "লালমনিরহাট সদর", "পাটগ্রাম"],
+        "নীলফামারী": ["ডিমলা", "ডোমার", "জলঢাকা", "কিশোরগঞ্জ", "নীলফামারী সদর", "সৈয়দপুর"],
+        "পঞ্চগড়": ["আটোয়ারী", "বোদা", "দেবীগঞ্জ", "পঞ্চগড় সদর", "তেঁতুলিয়া"],
+        "ঠাকুরগাঁও": ["বালিয়াডাঙ্গী", "হরিপুর", "পীরগঞ্জ", "রাণীশংকৈল", "ঠাকুরগাঁও সদর"]
+    },
+    "ময়মনসিংহ": {
+        "ময়মনসিংহ": ["ভালুকা", "ধোবাউড়া", "ফুলবাড়ীয়া", "গফরগাঁও", "গৌরীপুর", "হালুয়াঘাট", "ঈশ্বরগঞ্জ", "মুক্তাগাছা", "ময়মনসিংহ সদর", "নান্দাইল", "ফুলপুর", "তারাকান্দা", "ত্রিশাল"],
+        "নেত্রকোণা": ["আটপাড়া", "বারহাট্টা", "দুর্গাপুর", "খালিয়াজুরী", "কলমাকান্দা", "কেন্দুয়া", "মদন", "মোহনগঞ্জ", "নেত্রকোণা সদর", "পূর্বধলা"],
+        "জামালপুর": ["বকশীগঞ্জ", "দেওয়ানগঞ্জ", "ইসলামপুর", "জামালপুর সদর", "মাদারগঞ্জ", "মেলান্দহ", "সরিষাবাড়ী"],
+        "শেরপুর": ["ঝিনাইগাতী", "নকলা", "নালিতাবাড়ী", "শেরপুর সদর", "শ্রীবরদী"]
+    }
+};
+let deliveryCharge = 0; // ডেলিভারি চার্জ ট্র্যাক
+let subTotalAmount = 0; // সাবটোটাল ট্র্যাক
+
+// ডিভিশন লোড করা
+function loadDivisions() {
+    const divisionSelect = document.getElementById('division');
+    for (const division in bangladeshData) {
+        const option = document.createElement('option');
+        option.value = division;
+        option.innerText = division;
+        divisionSelect.appendChild(option);
+    }
+}
+
+// ডিভিশন সিলেক্ট করলে জেলা লোড হবে
+function loadDistricts() {
+    const division = document.getElementById('division').value;
+    const districtSelect = document.getElementById('district');
+    
+    // জেলা ড্রপডাউন খালি করা
+    districtSelect.innerHTML = '<option value="">Select District</option>';
+    
+    if (division && bangladeshData[division]) {
+        // 🎯 এখন bangladeshData[division] একটি অবজেক্ট (জেলা → থানা)
+        for (const district in bangladeshData[division]) {
+            const option = document.createElement('option');
+            option.value = district;
+            option.innerText = district;
+            districtSelect.appendChild(option);
+        }
+    }
+
+    // 🎯 থানা ড্রপডাউনও খালি করা
+    const thanaSelect = document.getElementById('thana');
+    if (thanaSelect) {
+        thanaSelect.innerHTML = '<option value="">Select Thana</option>';
+    }
+
+    // ডেলিভারি চার্জ আপডেট
+    updateDeliveryCharge(division);
+}
+
+// 🎯 থানা লোড করার ফাংশন (নতুন)
+function loadThanas() {
+    const division = document.getElementById('division').value;
+    const district = document.getElementById('district').value;
+    const thanaSelect = document.getElementById('thana');
+    
+    if (!thanaSelect) return;
+    
+    thanaSelect.innerHTML = '<option value="">Select Thana</option>';
+    
+    if (division && district && bangladeshData[division] && bangladeshData[division][district]) {
+        bangladeshData[division][district].forEach(thana => {
+            const option = document.createElement('option');
+            option.value = thana;
+            option.innerText = thana;
+            thanaSelect.appendChild(option);
+        });
+    }
+}
+// 🚚 ডেলিভারি চার্জ আপডেট (ঢাকা = ৮০, বাইরে = ১২০)
+function updateDeliveryCharge(division) {
+    if (!division) {
+        deliveryCharge = 0;
+    } else if (division === "Dhaka") {
+        deliveryCharge = 80;
+    } else {
+        deliveryCharge = 120;
+    }
+    
+    // UI-তে দেখানো
+    document.getElementById('shippingCost').innerText = `৳${deliveryCharge}`;
+    updateGrandTotal();
+}
+
+// গ্র্যান্ড টোটাল আপডেট
+function updateGrandTotal() {
+    const grandTotal = subTotalAmount + deliveryCharge;
+    document.getElementById('grandTotal').innerText = `৳${grandTotal}`;
+}
+
+        // ১. পেমেন্ট মেথড লোড
+async function loadPaymentMethods() {
+    const container = document.getElementById('paymentMethods');
+    try {
+        const response = await fetch('http://localhost:3000/payment-methods');
+        if(response.ok) {
+            const result = await response.json();
+            const methods = result.data || result;
+            
+            if(!methods || methods.length === 0) {
+                container.innerHTML = '<p style="font-size:14px; color:var(--text-light);">No payment methods available.</p>';
+                return;
+            }
+
+            let html = '';
+            methods.forEach((method, index) => {
+                const isChecked = index === 0 ? 'checked' : '';
+                const activeClass = index === 0 ? 'active' : '';
+                
+                // 🎯 এখানে method.id এর বদলে method.key ব্যবহার করুন
+                const methodKey = method.key; 
+                
+                if (index === 0) selectedPaymentMethod = methodKey;
+                
+                html += `
+                    <div class="payment-option ${activeClass}" onclick="selectPayment(this, '${methodKey}')">
+                        <input type="radio" name="payment" ${isChecked} value="${methodKey}">
+                        <label>${method.name}</label>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        } else {
+            container.innerHTML = '<p style="color:red;">Failed to load payment methods.</p>';
+        }
+    } catch (error) {
+        console.log(error);
+        container.innerHTML = '<p style="color:red;">Failed to load payment methods.</p>';
+    }
+}
+
+        function selectPayment(element, methodKey) {
+    document.querySelectorAll('.payment-option').forEach(opt => opt.classList.remove('active'));
+    element.classList.add('active');
+    element.querySelector('input').checked = true;
+    
+    // 🎯 স্ট্রিং ভ্যালুটি সরাসরি সেট করুন
+    selectedPaymentMethod = methodKey; 
+    console.log("Selected Payment Method:", selectedPaymentMethod);
+}
+
+        // ২. কার্ট সামারি লোড
+function loadCartSummary() {
+    let localCartData = JSON.parse(localStorage.getItem('cart'));
+    let cartItems = Array.isArray(localCartData) ? localCartData : [];
+    
+    cartData = { items: cartItems }; // cartData ভেরিয়েবল আপডেট
+    
+    // সাবটোটাল হিসাব
+    let subTotal = 0;
+    cartItems.forEach(item => {
+        const price = item.has_discount ? item.discounted_price : item.base_price;
+        subTotal += price * item.quantity;
+    });
+
+    subTotalAmount = subTotal;
+    document.getElementById('subTotal').innerText = `৳${subTotalAmount}`;
+    document.getElementById('shippingCost').innerText = `৳${deliveryCharge}`;
+    updateGrandTotal();
+}
+
+        // ৩. অর্ডার প্লেস
+async function placeOrder() {
+    // ইনপুট ভ্যালু নেওয়া
+    // URL থেকে রেফারেল কোড নিন
+ // একবার ব্যবহৃত হলে মুছে ফেলুন
+    const name = document.getElementById('name').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const address = document.getElementById('address').value.trim();
+    const division = document.getElementById('division').value;
+    const district = document.getElementById('district').value;
+    const thana = document.getElementById('thana').value;
+    const btn = document.getElementById('placeOrderBtn');
+     let buyNowItem = JSON.parse(localStorage.getItem('buy_now_item'));
+let localCartData = JSON.parse(localStorage.getItem('cart'));
+let cartItems = Array.isArray(localCartData) ? localCartData : [];
+
+// URL থেকে অর্ডারের ধরন নির্ধারণ
+const urlParams = new URLSearchParams(window.location.search);
+const isBuyNow = urlParams.get('type') === 'buy';
+
+let itemsToShow = [];
+
+if (isBuyNow && buyNowItem) {
+    itemsToShow = [buyNowItem];
+} else if (!isBuyNow && cartItems.length > 0) {
+    itemsToShow = cartItems;
+} else {
+    window.location.href = 'index.html';
+    return;
+}
+    console.log(itemsToShow)
+    
+    // ভ্যালিডেশন
+    if (!phone || !address || !division || !district || !name || !thana) {
+        alert("Please fill in all shipping details including Division, District and Thana.");
+        return;
+    }
+    if (!selectedPaymentMethod) {
+        alert("Please select a payment method.");
+        return;
+    }
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing...';
+    
+    try {
+      // URL থেকে রেফারেল কোড নিন
+const urlParams = new URLSearchParams(window.location.search);
+const affiliateRef = urlParams.get('ref') || localStorage.getItem('affiliate_ref') || null;
+localStorage.removeItem('affiliate_ref'); // একবার ব্যবহৃত হলে মুছে ফেলুন  
+        
+        // 🎯 ১. অর্ডারের সম্পূর্ণ ডাটা তৈরি (যা সার্ভারে যাবে এবং লোকাল স্টোরেজেও সেভ হবে)
+        const newOrder = {
+            affiliate_ref: affiliateRef,
+            id: 'ORD-' + Date.now(),
+            order_id: 'ORD-' + Date.now(),
+            date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+            order_date: new Date().toISOString(),
+            
+            // পেমেন্ট ও শিপিং
+            payment_method: selectedPaymentMethod,
+            shipping_cost: deliveryCharge,
+            
+            // কাস্টমারের তথ্য
+            customer: {
+                name: name,
+                phone: phone,
+                address: `${address}, ${thana}, ${district}, ${division}`
+            },
+            // অর্ডারের আইটেম
+            items: itemsToShow.map(item => ({
+                id: item.id,
+                name: item.name,
+                thumbnail: item.thumbnail,
+                base_price: item.base_price,
+                discounted_price: item.discounted_price,
+                has_discount: item.has_discount,
+                selectvariant: item.selectvariant || 'none',
+                quantity: item.quantity
+            })),
+            
+            // দামের হিসাব
+            subtotal: subTotalAmount,
+            shipping: deliveryCharge,
+            total: subTotalAmount + deliveryCharge,
+            
+            // স্ট্যাটাস
+            status: 'Pending'
+        };
+        
+        // 🎯 ২. সার্ভারে পাঠানো (একই ডাটা)
+        const orderRes = await fetch('http://localhost:3000/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newOrder) // 🎯 পুরো newOrder সার্ভারে যাচ্ছে
+        });
+        
+        const orderData = await orderRes.json();
+        
+        if (orderRes.ok) {
+            // 🎯 সার্ভার থেকে আসা আইডি থাকলে সেটি আপডেট (ঐচ্ছিক)
+            if (orderData.data?.id) {
+                newOrder.id = orderData.data.id;
+                newOrder.order_id = orderData.data.id;
+            }
+            
+            // 🎯 ৩. লোকাল স্টোরেজে সেভ (একই ডাটা)
+            let existingOrders = JSON.parse(localStorage.getItem('orders')) || [];
+            existingOrders.push(newOrder);
+            localStorage.setItem('orders', JSON.stringify(existingOrders));
+            localStorage.setItem('last_order', JSON.stringify(newOrder));
+            
+            // 🎯 কার্ট খালি করা
+            localStorage.removeItem('cart');
+            localStorage.removeItem('cart_subtotal');
+            if (localStorage.getItem('buy_now_item')) {
+                localStorage.removeItem('buy_now_item');
+            }
+            
+            // 🎯 পপআপে ডাটা দেখানো
+            document.getElementById('popupOrderId').innerText = `#${newOrder.id}`;
+            document.getElementById('popupOrderTotal').innerText = `৳${newOrder.total}`;
+            document.getElementById('popupOrderStatus').innerText = newOrder.status;
+            
+            const modal = document.getElementById('orderSuccessModal');
+            modal.style.display = 'flex';
+            
+            // 🎯 বাটন ইভেন্ট
+            document.getElementById('popupViewDetailsBtn').onclick = () => {
+                window.location.href = `order-success.html?id=${newOrder.id}`;
+            };
+            
+            document.getElementById('popupContinueBtn').onclick = () => {
+                window.location.href = 'index.html';
+            };
+            
+ document.getElementById('popupCancelBtn').onclick = async () => {
+
+    const orderId = newOrder.id;
+
+    if (!orderId) {
+        alert("Order ID not found!");
+        return;
+    }
+
+    if (!confirm("Are you sure you want to cancel this order?")) {
+        return;
+    }
+
+    try {
+
+        const response = await fetch(
+            `http://localhost:3000/orders/${encodeURIComponent(orderId)}/cancel`,
+            {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            alert(result.message || "Failed to cancel order");
+            return;
+        }
+
+        // LocalStorage আপডেট
+        let orders = JSON.parse(localStorage.getItem('orders')) || [];
+
+        orders = orders.map(order => {
+
+            if (
+                String(order.id) === String(orderId) ||
+                String(order.order_id) === String(orderId)
+            ) {
+                return {
+                    ...order,
+                    status: "Cancelled",
+                    cancelled_at: result.data.cancelled_at
+                };
+            }
+
+            return order;
+        });
+
+        localStorage.setItem('orders', JSON.stringify(orders));
+
+        // Last order আপডেট
+        let lastOrder = JSON.parse(localStorage.getItem('last_order'));
+
+        if (
+            lastOrder &&
+            (
+                String(lastOrder.id) === String(orderId) ||
+                String(lastOrder.order_id) === String(orderId)
+            )
+        ) {
+            lastOrder.status = "Cancelled";
+            lastOrder.cancelled_at = result.data.cancelled_at;
+
+            localStorage.setItem('last_order', JSON.stringify(lastOrder));
+        }
+
+        alert("Order cancelled successfully!");
+
+        location.reload();
+
+    } catch (error) {
+        console.error("Cancel Order Error:", error);
+        alert("Server connection failed!");
+    }
+};           
+            
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-check-circle"></i> Confirm Order';
+            
+        } else {
+            alert(orderData.message || "Failed to place order.");
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-check-circle"></i> Confirm Order';
+        }
+        
+    } catch (error) {
+        console.log(error);
+        alert("Network error. Please try again.");
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-check-circle"></i> Confirm Order';
+    }
+}
+// 🛒 চেকআউট পেজে প্রোডাক্ট লোড
+function loadCheckoutProducts() {
+    const container = document.getElementById('checkoutProducts');
+    
+    // 🎯 চেক করা buy_now_item আছে কিনা
+    let buyNowItem = JSON.parse(localStorage.getItem('buy_now_item'));
+let localCartData = JSON.parse(localStorage.getItem('cart'));
+let cartItems = Array.isArray(localCartData) ? localCartData : [];
+
+// URL থেকে অর্ডারের ধরন নির্ধারণ
+const urlParams = new URLSearchParams(window.location.search);
+const isBuyNow = urlParams.get('type') === 'buy';
+
+let itemsToShow = [];
+
+if (isBuyNow && buyNowItem) {
+    itemsToShow = [buyNowItem];
+} else if (!isBuyNow && cartItems.length > 0) {
+    itemsToShow = cartItems;
+} else {
+    window.location.href = 'index.html';
+    return;
+}
+    
+    if (itemsToShow.length === 0) {
+   console.log(itemsToShow)     
+        container.innerHTML = '<p style="text-align:center; font-size:13px; color:var(--text-light);">Your cart is empty.</p>';
+        return;
+    }
+    
+    let html = '';
+    
+    for (const item of itemsToShow) {
+        const imgUrl = item.thumbnail ? `https://merrono.com/${item.thumbnail}` : 'https://via.placeholder.com/60';
+        const itemPrice = item.has_discount ? item.discounted_price : item.base_price;
+        
+        // 🎯 ভ্যারিয়েন্ট বাটন (API কল ছাড়াই, item.variants থেকে)
+        let variantButtonsHTML = '';
+        if (item.variants && item.variants.length > 1) {
+            let btnHTML = '';
+            item.variants.forEach(v => {
+                const isActive = (v.name === item.selectvariant) ? 'active' : '';
+                const isOutOfStock = v.quantity <= 0;
+                const disabledClass = isOutOfStock ? 'disabled' : '';
+                const disabledAttr = isOutOfStock ? 'disabled' : '';
+                
+                btnHTML += `
+                    <button class="checkout-variant-btn ${isActive} ${disabledClass}" 
+                            ${disabledAttr}
+                            onclick="changeCheckoutVariant(${item.id}, '${item.selectvariant}', '${v.name}', this)">
+                        ${v.name}
+                    </button>
+                `;
+            });
+            variantButtonsHTML = `<div class="checkout-variant-options">${btnHTML}</div>`;
+        }
+        
+        html += `
+            <div class="checkout-item">
+                <img src="${imgUrl}" alt="${item.name}">
+                <div class="checkout-item-details">
+                    <div class="checkout-item-title">${item.name}</div>
+                    ${variantButtonsHTML}
+                    <div style="font-size:13px; font-weight:700; color:var(--primary-color);">৳${itemPrice}</div>
+                    
+                    <div class="checkout-item-actions">
+                        <div class="checkout-qty">
+                            <button onclick="updateCheckoutQty(${item.id}, '${item.selectvariant}', ${item.quantity - 1})">-</button>
+                            <input type="number" value="${item.quantity}" readonly>
+                            <button onclick="updateCheckoutQty(${item.id}, '${item.selectvariant}', ${item.quantity + 1})">+</button>
+                        </div>
+                        <button class="checkout-remove-btn" onclick="removeCheckoutItem(${item.id}, '${item.selectvariant}')">
+                            <i class="fa-solid fa-trash"></i> Remove
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    container.innerHTML = html;
+    updateSummaryFromCart();
+}
+// 🔄 কোয়ান্টিটি আপডেট
+function updateCheckoutQty(productId, variant, newQty) {
+    if(newQty < 1) return;
+     // 🎯 ১. buy_now_item চেক করা
+    let buyNowItem = JSON.parse(localStorage.getItem('buy_now_item'));
+    
+    if (buyNowItem && buyNowItem.id === productId) {
+        // buy_now_item-এর কোয়ান্টিটি আপডেট
+        buyNowItem.quantity = newQty;
+        localStorage.setItem('buy_now_item', JSON.stringify(buyNowItem));
+
+        // 🎯 চেকআউট পেজ হলে চেকআউট প্রোডাক্ট ও সামারি রিফ্রেশ
+        if (typeof loadCheckoutProducts === 'function') {
+            loadCheckoutProducts();
+        }
+        if (typeof updateSummaryFromCart === 'function') {
+            updateSummaryFromCart();
+        }
+        return; // buy_now_item আপডেট হলে এখানেই শেষ
+    }
+    
+    let cart = JSON.parse(localStorage.getItem('cart')) || [];
+    const itemIndex = cart.findIndex(item => item.id === productId && item.selectvariant === variant);
+    if (itemIndex > -1) {
+        cart[itemIndex].quantity = newQty;
+        localStorage.setItem('cart', JSON.stringify(cart));
+        loadCheckoutProducts(); // রিলোড
+    }
+}
+// ❌ আইটেম রিমুভ
+function removeCheckoutItem(productId, variant) {
+    if(!confirm("Are you sure you want to remove this item?")) return;
+ // 🎯 ১. buy_now_item চেক করা
+    let buyNowItem = JSON.parse(localStorage.getItem('buy_now_item'));
+    
+    if (buyNowItem && buyNowItem.id === productId) {
+        // buy_now_item থেকে রিমুভ
+        localStorage.removeItem('buy_now_item');
+        
+        // যদি এটি চেকআউট পেজে থাকে, তবে কার্ট খালি হলে index.html-এ রিডাইরেক্ট করবে
+        if (window.location.pathname.includes('checkout.html')) {
+            loadCheckoutProducts();
+            // চেক করা cart এবং buy_now_item দুটোই খালি কিনা
+            const cart = JSON.parse(localStorage.getItem('cart')) || [];
+            if (cart.length === 0) {
+                window.location.href = 'index.html';
+            }
+        }
+        return; // buy_now_item রিমুভ হলে এখানেই শেষ
+    }    
+    
+    let cart = JSON.parse(localStorage.getItem('cart')) || [];
+    cart = cart.filter(item => !(item.id === productId && item.selectvariant === variant));
+    localStorage.setItem('cart', JSON.stringify(cart));
+    loadCheckoutProducts(); // রিলোড
+}
+// 🎨 ভ্যারিয়েন্ট চেঞ্জ
+function changeCheckoutVariant(productId, oldVariant, newVariant, clickedBtn) {
+    if(!confirm(`Change variant to "${newVariant}"?`)) return;
+
+    // 🎯 যদি buy_now_item থাকে, তবে সেটি আপডেট করা
+    let buyNowItem = JSON.parse(localStorage.getItem('buy_now_item'));
+    if (buyNowItem && buyNowItem.id === productId) {
+        buyNowItem.selectvariant = newVariant;
+        localStorage.setItem('buy_now_item', JSON.stringify(buyNowItem));
+        loadCheckoutProducts();
+        return;
+    }
+
+    // আপনার আগের কোড
+    let cart = JSON.parse(localStorage.getItem('cart')) || [];
+    const oldIndex = cart.findIndex(item => item.id === productId && item.selectvariant === oldVariant);
+    
+    if (oldIndex === -1) return;
+
+    const existingIndex = cart.findIndex(item => item.id === productId && item.selectvariant === newVariant);
+    
+    if (existingIndex > -1 && existingIndex !== oldIndex) {
+        cart[existingIndex].quantity += cart[oldIndex].quantity;
+        cart.splice(oldIndex, 1);
+    } else {
+        cart[oldIndex].selectvariant = newVariant;
+    }
+
+    localStorage.setItem('cart', JSON.stringify(cart));
+    loadCheckoutProducts();
+}
+// 📊 সামারি আপডেট (সাবটোটাল পরিবর্তন হলে)
+function updateSummaryFromCart() {
+    
+    let buyNowItem = JSON.parse(localStorage.getItem('buy_now_item'));
+    let localCartData = JSON.parse(localStorage.getItem('cart'));
+    let cartItems = Array.isArray(localCartData) ? localCartData : [];
+    
+    // URL থেকে অর্ডারের ধরন নির্ধারণ
+    const urlParams = new URLSearchParams(window.location.search);
+    const isBuyNow = urlParams.get('type') === 'buy';
+    
+    let itemsToCalculate = [];
+    
+    if (isBuyNow && buyNowItem) {
+        itemsToCalculate = [buyNowItem];
+    }
+    else if (!isBuyNow && cartItems.length > 0) {
+        itemsToCalculate = cartItems;
+    }
+    
+    // Subtotal হিসাব
+    let subTotal = 0;
+    
+    itemsToCalculate.forEach(item => {
+        const price = Number(
+            item.has_discount ? item.discounted_price : item.base_price
+        ) || 0;
+        
+        const quantity = Number(item.quantity) || 0;
+        
+        subTotal += price * quantity;
+    });
+    
+    subTotalAmount = subTotal;
+    
+    document.getElementById('subTotal').innerText = `৳${subTotalAmount}`;
+    document.getElementById('shippingCost').innerText = `৳${deliveryCharge}`;
+    
+    updateGrandTotal();
+}
+document.addEventListener('DOMContentLoaded', () => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const ref = urlParams.get('ref');
+    if (ref) {
+        localStorage.setItem('affiliate_ref', ref);
+    }
+});
+
+        // পেজ লোড
+
+        // পেজ লোড
+loadDivisions(); // 👈 নতুন যোগ হলো
+loadPaymentMethods();
+loadCartSummary();
+loadCheckoutProducts(); // 👈 নতুন যোগ হলো (loadCartSummary এর বদলে)
+        // loadCartSummary(); // 👈 এটি আর দরকার নেই, কারণ loadCheckoutProducts এটির কাজ করছে
+    </script>
+</body>
+</html>

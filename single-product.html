@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Product Details - Kankrit Gadgets</title>
+    <title>Product Details - NextShop</title>
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
@@ -603,7 +603,12 @@
 // URL থেকে Product ID বের করা
 const urlParams = new URLSearchParams(window.location.search);
 const productId = urlParams.get('id');
-
+// 🎯 অ্যাফিলিয়েট রেফারেল ক্যাপচার
+const refFromUrl = urlParams.get('ref');
+if (refFromUrl) {
+    localStorage.setItem('affiliate_ref', refFromUrl);
+    console.log("Affiliate Ref saved:", refFromUrl);
+}
 const productContainer = document.getElementById('productContainer');
 const bottomAction = document.getElementById('bottomAction');
 const baseImageUrl = "https://merrono.com/";
@@ -641,7 +646,7 @@ async function fetchSingleProduct(id) {
     }
 
     try {
-        const response = await fetch(`/products/${id}`);
+        const response = await fetch(`http://localhost:3000/products/${id}`);
         if (response.ok) {
             const result = await response.json();
             const product = result.data;
@@ -729,12 +734,12 @@ function updateProductMeta(product) {
     setMeta('name', 'description', cleanDesc);
 
     // 🎯 Open Graph (Facebook, WhatsApp, LinkedIn এর জন্য)
-    setMeta('property', 'og:title', `${product.name} - Kankrit Gadgets`);
+    setMeta('property', 'og:title', `${product.name} - NextShop`);
     setMeta('property', 'og:description', cleanDesc);
     setMeta('property', 'og:image', imageUrl);
     setMeta('property', 'og:url', productUrl);
     setMeta('property', 'og:type', 'product');
-    setMeta('property', 'og:site_name', 'Kankrit Gadgets');
+    setMeta('property', 'og:site_name', 'NextShop');
 
     // 🎯 Product Price (Open Graph)
     setMeta('property', 'product:price:amount', price);
@@ -742,7 +747,7 @@ function updateProductMeta(product) {
 
     // 🎯 Twitter Card
     setMeta('name', 'twitter:card', 'summary_large_image');
-    setMeta('name', 'twitter:title', `${product.name} - Kankrit gadgets`);
+    setMeta('name', 'twitter:title', `${product.name} - NextShop`);
     setMeta('name', 'twitter:description', cleanDesc);
     setMeta('name', 'twitter:image', imageUrl);
 
@@ -857,7 +862,7 @@ async function loadRelatedPage(page) {
     }
     
     try {
-        const response = await fetch(`/products/${relatedCurrentProductId}/related?page=${page}`);
+        const response = await fetch(`http://localhost:3000/products/${relatedCurrentProductId}/related?page=${page}`);
         
         if (response.ok) {
             const result = await response.json();

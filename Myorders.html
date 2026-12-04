@@ -3,10 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Orders - Kankrit Gadgets</title>
+    <title>My Orders - NextShop</title>
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="icon" type="image/png" href="/favicon.jpg" />
     
     <style>
         :root {
@@ -242,9 +241,35 @@
         <div class="header-title">My Orders</div>
     </header>
 
-    <div class="container" id="ordersContainer">
+<div class="container">
+    <!-- 🎯 অ্যাফিলিয়েট অ্যাকাউন্ট তৈরি বাটন -->
+<div id="affiliateAuthArea" style="text-align: center; margin-bottom: 20px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+    
+    <!-- 🟢 লগইন করা অবস্থায় দেখাবে -->
+    <div id="affiliateLoggedIn" style="display: none; gap: 10px;">
+        <a href="affiliate_dashbord.html" style="display: inline-block; background: var(--primary-color); color: #fff; padding: 10px 20px; border-radius: 25px; text-decoration: none; font-weight: 600; font-size: 13px;">
+            <i class="fa-solid fa-gauge-high"></i> Go to Affiliate Dashboard
+        </a>
+        <a href="#" id="affiliateLogoutBtn" style="display: inline-block; background: #fff; color: #d9534f; padding: 10px 20px; border-radius: 25px; text-decoration: none; font-weight: 600; font-size: 13px; border: 1px solid #d9534f;">
+            <i class="fa-solid fa-sign-out-alt"></i> Logout
+        </a>
+    </div>
+    
+    <!-- 🔴 লগইন না করা অবস্থায় দেখাবে -->
+    <div id="affiliateLoggedOut" style="display: flex; gap: 10px;">
+        <a href="/affiliate_register.html" style="display: inline-block; background: var(--primary-color); color: #fff; padding: 10px 20px; border-radius: 25px; text-decoration: none; font-weight: 600; font-size: 13px;">
+            <i class="fa-solid fa-user-plus"></i> Create Affiliate Account
+        </a>
+        <a href="affiliate_login.html" style="display: inline-block; background: #fff; color: var(--primary-color); padding: 10px 20px; border-radius: 25px; text-decoration: none; font-weight: 600; font-size: 13px; border: 1px solid var(--primary-color);">
+            <i class="fa-solid fa-sign-in-alt"></i> Affiliate Login
+        </a>
+    </div>
+</div>
+
+    <div id="ordersContainer">
         <!-- Orders will be loaded here -->
     </div>
+</div>
     <nav class="bottom-nav">
         <a href="index.html" class="nav-item">
             <i class="fa-solid fa-house"></i>
@@ -266,7 +291,34 @@
             <span>Account</span>
         </a>
     </nav>
+    <script src="/affiliate-auth.js" type="text/javascript">
+    </script>
     <script>
+    document.addEventListener('DOMContentLoaded', () => {
+    const loggedInBox  = document.getElementById('affiliateLoggedIn');
+    const loggedOutBox = document.getElementById('affiliateLoggedOut');
+
+    if (checkAffiliateSession()) {
+        loggedInBox.style.display  = 'flex';
+        loggedOutBox.style.display = 'none';
+    } else {
+        loggedInBox.style.display  = 'none';
+        loggedOutBox.style.display = 'flex';
+    }
+
+    // 🎯 লগআউট বাটন হ্যান্ডলার
+    const logoutBtn = document.getElementById('affiliateLogoutBtn');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            localStorage.removeItem('affiliate_token');
+            localStorage.removeItem('affiliate_expiry');
+            localStorage.removeItem('affiliate_info');
+            location.reload();
+        });
+    }
+});
+    
         async function loadOrders() {
     const container = document.getElementById('ordersContainer');
     
@@ -275,7 +327,7 @@
     
     try {
         // 🎯 সার্ভার থেকে অর্ডার লোড
-        const response = await fetch('/admin/orders');
+        const response = await fetch('http://localhost:3000/admin/orders');
         
         if (!response.ok) {
             throw new Error("Failed to fetch orders");
