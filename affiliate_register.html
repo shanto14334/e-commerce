@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Become an Affiliate - NextShop</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4a3aff;
+            --text-dark: #333;
+            --text-light: #777;
+            --bg-gray: #f5f6f8;
+            --border-color: #e0e0e0;
+            --success-color: #28a745;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Hind Siliguri', sans-serif;
+            background: var(--bg-gray);
+            color: var(--text-dark);
+            max-width: 460px;
+            margin: 0 auto;
+            padding: 15px;
+            min-height: 100vh;
+        }
+
+        .header {
+            display: flex; align-items: center; padding: 15px 0;
+            margin-bottom: 20px;
+        }
+        .back-btn { font-size: 20px; color: var(--text-dark); margin-right: 15px; text-decoration: none; }
+        .header-title { font-size: 18px; font-weight: 700; }
+
+        .card {
+            background: #fff; border-radius: 12px; padding: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        .card h2 { font-size: 20px; margin-bottom: 10px; color: var(--primary-color); }
+        .card p { font-size: 13px; color: var(--text-light); margin-bottom: 20px; line-height: 1.5; }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+        .form-group input {
+            width: 100%; padding: 12px; border: 1px solid var(--border-color);
+            border-radius: 8px; font-family: 'Hind Siliguri', sans-serif; font-size: 14px; outline: none;
+            transition: 0.2s;
+        }
+        .form-group input:focus { border-color: var(--primary-color); }
+
+        .submit-btn {
+            width: 100%; background: var(--primary-color); color: #fff;
+            border: none; padding: 14px; border-radius: 8px;
+            font-size: 16px; font-weight: 600; cursor: pointer;
+            margin-top: 10px;
+        }
+        .submit-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+        .error-msg { color: #ff4757; font-size: 13px; margin-top: 10px; text-align: center; }
+        
+        /* 🎯 Success Box */
+        .success-box {
+            display: none; text-align: center; padding: 20px;
+            background: #d4edda; border-radius: 10px; margin-top: 20px;
+        }
+        .success-box h3 { color: var(--success-color); margin-bottom: 10px; }
+        .success-box .ref-code {
+            background: #fff; padding: 10px; border-radius: 6px;
+            font-size: 18px; font-weight: 700; color: var(--primary-color);
+            letter-spacing: 2px; margin: 10px 0; border: 2px dashed var(--primary-color);
+        }
+        .success-box button {
+            background: var(--primary-color); color: #fff; border: none;
+            padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="Myorders.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i></a>
+        <div class="header-title">Create Affiliate Account</div>
+    </div>
+
+    <div class="card">
+        <h2><i class="fa-solid fa-handshake"></i> Join Our Affiliate Program</h2>
+        <p>আমাদের প্রোডাক্ট শেয়ার করে আয় করুন! প্রতিটি সফল সেলের <strong>৫০% লাভ</strong> আপনার অ্যাকাউন্টে জমা হবে।</p>
+
+        <div id="registerForm">
+            <div class="form-group">
+                <label>Your Name *</label>
+                <input type="text" id="affName" placeholder="Full Name">
+            </div>
+            <div class="form-group">
+                <label>Email Address *</label>
+                <input type="email" id="affEmail" placeholder="your@email.com">
+            </div>
+            <div class="form-group">
+                <label>Phone Number *</label>
+                <input type="tel" id="affPhone" placeholder="01XXXXXXXXX">
+            </div>
+            <div class="form-group">
+                <label>Password *</label>
+                <input type="password" id="affPassword" placeholder="Min 6 characters">
+            </div>
+            <button class="submit-btn" id="submitBtn" onclick="registerAffiliate()">Register Now</button>
+            <div class="error-msg" id="errorMsg"></div>
+        </div>
+
+        <div class="success-box" id="successBox">
+            <h3><i class="fa-solid fa-check-circle"></i> Registration Successful!</h3>
+            <p>আপনার রেফারেল কোড:</p>
+            <div class="ref-code" id="refCodeDisplay">AFF123</div>
+            <p style="font-size:12px; margin-bottom:15px;">এই কোডটি প্রোডাক্ট লিংকের শেষে যোগ করে শেয়ার করুন।</p>
+            <button onclick="window.location.href='affiliate-dashboard.html'">Go to Dashboard</button>
+        </div>
+    </div>
+<script src="/affiliate-auth.js" type="text/javascript">
+    </script>
+    <script>
+    if(checkAffiliateSession()){
+   window.location.href = "/affiliate_dashbord.html"     
+    }
+    
+    
+        async function registerAffiliate() {
+            const name = document.getElementById('affName').value.trim();
+            const email = document.getElementById('affEmail').value.trim();
+            const phone = document.getElementById('affPhone').value.trim();
+            const password = document.getElementById('affPassword').value.trim();
+            const btn = document.getElementById('submitBtn');
+            const errorMsg = document.getElementById('errorMsg');
+
+            // ভ্যালিডেশন
+            if (!name || !email || !phone || !password) {
+                errorMsg.innerText = "Please fill in all fields.";
+                return;
+            }
+            if (password.length < 6) {
+                errorMsg.innerText = "Password must be at least 6 characters.";
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = 'Registering...';
+            errorMsg.innerText = '';
+
+            try {
+    const response = await fetch(' /affiliate/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, phone, password })
+    });
+
+    const data = await response.json();
+
+    if (response.ok && data.success) {
+        // 🎯 লগইনের মতোই টোকেন সেভ
+        localStorage.setItem('affiliate_token', data.token);
+        localStorage.setItem('affiliate_expiry', data.expiresAt);
+        localStorage.setItem('affiliate_info', JSON.stringify(data.affiliate));
+
+        alert("Registration successful! Redirecting to dashboard...");
+        window.location.href = 'affiliate_dashbord.html';   // 🆕 সরাসরি ড্যাশবোর্ড
+    } else {
+        errorMsg.innerText = data.error || "Registration failed.";
+    }
+} catch (error) {
+    console.error(error);
+    errorMsg.innerText = "Network error.";
+} finally {
+    btn.disabled = false;
+    btn.innerText = 'Register';
+}
+        }
+    </script>
+</body>
+</html>

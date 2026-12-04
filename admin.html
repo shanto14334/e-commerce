@@ -125,11 +125,15 @@
 
     <!-- 📊 Dashboard -->
     <div class="dashboard" id="dashboard">
-        <div class="header">
-            <h1><i class="fa-solid fa-boxes-stacked"></i> Order Management</h1>
-            <button class="logout-btn" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
-        </div>
-
+<div class="header">
+    <h1><i class="fa-solid fa-boxes-stacked"></i> Order Management</h1>
+    <div style="display:flex; gap:10px;">
+        <a href="admin-affiliates.html" style="background: var(--primary); color: #fff; padding: 8px 15px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 600;">
+            <i class="fa-solid fa-users"></i> Affiliates
+        </a>
+        <button class="logout-btn" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+    </div>
+</div>
         <div class="stats">
             <div class="stat-card">
                 <h3 id="totalOrders">0</h3>
@@ -146,54 +150,165 @@
         </div>
 
         <div class="orders-container" id="ordersContainer"></div>
+     <!-- 🎯 Affiliates & Payment Requests Section -->
+<div style="padding: 15px;">
+    <h2 style="font-size: 16px; margin-bottom: 10px; color: var(--primary-color);">
+        <i class="fa-solid fa-handshake"></i> Affiliates
+    </h2>
+    <div id="affiliatesContainer" style="margin-bottom: 20px;"></div>
+
+    <h2 style="font-size: 16px; margin-bottom: 10px; color: var(--primary-color);">
+        <i class="fa-solid fa-money-bill-wave"></i> Payment Requests
+    </h2>
+    <div id="paymentRequestsContainer"></div>
+</div>   
+        
     </div>
 
     <script>
-        // 🎯 অ্যাডমিন পাসওয়ার্ড
-        // 🎯 অ্যাডমিন লগইন (সার্ভারের মাধ্যমে)
-async function login() {
-    const password = document.getElementById('adminPassword').value;
-    const loginBtn = document.querySelector('.login-box button');
+   // 🎯 অ্যাফিলিয়েট লোড
+async function loadAffiliates() {
+    const container = document.getElementById('affiliatesContainer');
+    if (!container) return;
     
-    if (!password) {
-        document.getElementById('loginError').innerText = "Please enter a password!";
-        return;
-    }
+    try {
+        const response = await fetch(' /admin/affiliates');
+        const data = await response.json();
+        const affiliates = data.data || [];
 
-    // লোডিং স্টেট
-    loginBtn.disabled = true;
-    loginBtn.innerText = 'Logging in...';
-    document.getElementById('loginError').innerText = '';
+        if (affiliates.length === 0) {
+            container.innerHTML = '<p style="text-align:center; color:var(--text-light); font-size:13px;">No affiliates yet.</p>';
+            return;
+        }
+
+        let html = '';
+        affiliates.forEach(aff => {
+            html += `
+                <div style="background:#fff; border-radius:10px; padding:12px; margin-bottom:10px; box-shadow:0 1px 3px rgba(0,0,0,0.05); font-size:13px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:600;">${aff.name}</div>
+                            <div style="color:var(--text-light); font-size:11px;">${aff.email} | ${aff.phone || 'N/A'}</div>
+                            <div style="color:var(--primary-color); font-weight:600; font-size:12px; margin-top:3px;">Code: ${aff.referral_code}</div>
+                        </div>
+                        <div style="text-align:right; font-size:11px;">
+                            <div>Earnings: <b>৳${aff.total_earnings}</b></div>
+                            <div style="color:var(--warning-color);">Pending: ৳${aff.pending_payment}</div>
+                            <div style="color:var(--success-color);">Paid: ৳${aff.paid_amount}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+// 🎯 পেমেন্ট রিকোয়েস্ট লোড
+async function loadPaymentRequests() {
+    const container = document.getElementById('paymentRequestsContainer');
+    if (!container) return;
 
     try {
-        const response = await fetch('/admin/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password })
-        });
-
+        const response = await fetch('/admin/payment-requests');
         const data = await response.json();
+        const requests = data.data || [];
 
-        if (response.ok && data.success) {
-            sessionStorage.setItem('adminLoggedIn', 'true');
-            showDashboard();
-        } else {
-            document.getElementById('loginError').innerText = data.message || "Invalid password!";
+        if (requests.length === 0) {
+            container.innerHTML = '<p style="text-align:center; color:var(--text-light); font-size:13px;">No payment requests.</p>';
+            return;
         }
+
+        let html = '';
+        requests.forEach(req => {
+            let statusColor = 'warning';
+            if (req.status === 'Approved') statusColor = 'success';
+            else if (req.status === 'Rejected') statusColor = 'danger';
+
+            let actionButtons = '';
+            if (req.status === 'Pending') {
+                actionButtons = `
+                    <button onclick="updatePaymentStatus(${req.id}, 'Approved')" style="background:var(--success); color:#fff; border:none; padding:5px 10px; border-radius:4px; cursor:pointer; font-size:11px;">
+                        <i class="fa-solid fa-check"></i> Approve
+                    </button>
+                    <button onclick="updatePaymentStatus(${req.id}, 'Rejected')" style="background:var(--danger); color:#fff; border:none; padding:5px 10px; border-radius:4px; cursor:pointer; font-size:11px; margin-left:5px;">
+                        <i class="fa-solid fa-times"></i> Reject
+                    </button>
+                `;
+            } else {
+                actionButtons = `<span style="font-size:11px; color:var(--${statusColor});">${req.status}</span>`;
+            }
+
+            html += `
+                <div style="background:#fff; border-radius:10px; padding:12px; margin-bottom:10px; box-shadow:0 1px 3px rgba(0,0,0,0.05); font-size:13px;">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                        <div>
+                            <div style="font-weight:600;">${req.affiliate_name}</div>
+                            <div style="font-size:11px; color:var(--text-light);">${req.method} - ${req.account_number}</div>
+                        </div>
+                        <div style="text-align:right;">
+                            <div style="font-weight:700; color:var(--primary-color);">৳${req.amount}</div>
+                            <div style="font-size:10px; color:var(--text-light);">${new Date(req.requested_at).toLocaleDateString('en-GB')}</div>
+                        </div>
+                    </div>
+                    <div style="display:flex; justify-content:flex-end; gap:5px;">
+                        ${actionButtons}
+                    </div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
     } catch (error) {
-        console.error("Login Error:", error);
-        document.getElementById('loginError').innerText = "Network error. Please try again.";
-    } finally {
-        loginBtn.disabled = false;
-        loginBtn.innerText = 'Login';
+        console.error(error);
     }
 }
 
-// 🎯 লগআউট
-function logout() {
-    sessionStorage.removeItem('adminLoggedIn');
-    window.location.reload();
+// 🎯 পেমেন্ট স্ট্যাটাস আপডেট
+async function updatePaymentStatus(reqId, status) {
+    if (!confirm(`Are you sure you want to mark this request as ${status}?`)) return;
+
+    try {
+        const response = await fetch(` /admin/payment-requests/${reqId}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status })
+        });
+        if (response.ok) {
+            alert(`Request ${status}!`);
+            loadPaymentRequests();
+            loadAffiliates();
+        }
+    } catch (error) {
+        console.error(error);
+    }
 }
+
+// 🎯 পেজ লোডে কল করুন
+// admin.html এর শেষে:
+// loadOrders(); // আপনার আগের কোড
+// loadAffiliates();
+// loadPaymentRequests(); 
+    
+        // 🎯 অ্যাডমিন পাসওয়ার্ড
+        const ADMIN_PASSWORD = "admin123"; // আপনার পাসওয়ার্ড এখানে দিন
+
+        // 🎯 লগইন চেক
+        function login() {
+            const password = document.getElementById('adminPassword').value;
+            if (password === ADMIN_PASSWORD) {
+                sessionStorage.setItem('adminLoggedIn', 'true');
+                showDashboard();
+            } else {
+                document.getElementById('loginError').innerText = "Invalid password!";
+            }
+        }
+
+        function logout() {
+            sessionStorage.removeItem('adminLoggedIn');
+            window.location.reload();
+        }
 
         function showDashboard() {
             document.getElementById('loginScreen').style.display = 'none';
@@ -211,12 +326,15 @@ function logout() {
         // 🎯 অর্ডার লোড
         async function loadOrders() {
             try {
-                const response = await fetch('/admin/orders');
+                const response = await fetch(' /admin/orders');
                 if (response.ok) {
                     const result = await response.json();
                     const orders = result.data || [];
                     renderOrders(orders);
                 }
+               // loadOrders();
+            loadAffiliates();         // 🎯 যোগ
+            loadPaymentRequests();    // 🎯 যোগ   
             } catch (error) {
                 console.error("Error loading orders:", error);
             }
@@ -342,7 +460,7 @@ function logout() {
             if (!confirm(`Are you sure you want to mark this order as "${newStatus}"?`)) return;
 
             try {
-                const response = await fetch(`/admin/orders/${orderId}`, {
+                const response = await fetch(` /admin/orders/${orderId}`, {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ status: newStatus })

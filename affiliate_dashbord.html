@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Affiliate Dashboard - NextShop</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4a3aff;
+            --text-dark: #333;
+            --text-light: #777;
+            --bg-gray: #f5f6f8;
+            --border-color: #e0e0e0;
+            --success-color: #28a745;
+            --danger-color: #ff4757;
+            --warning-color: #ff9800;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Hind Siliguri', sans-serif;
+            background: var(--bg-gray);
+            color: var(--text-dark);
+            max-width: 460px;
+            margin: 0 auto;
+            padding-bottom: 30px;
+        }
+
+        /* Header */
+        .header {
+            background: #fff;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header h1 { font-size: 18px; color: var(--primary-color); }
+        .logout-btn {
+            background: var(--danger-color);
+            color: #fff;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-family: inherit;
+        }
+
+        /* Profile Card */
+        .profile-card {
+            background: linear-gradient(135deg, var(--primary-color), #6f5fff);
+            color: #fff;
+            margin: 15px;
+            padding: 20px;
+            border-radius: 12px;
+        }
+        .profile-card .name { font-size: 20px; font-weight: 700; }
+        .profile-card .email { font-size: 13px; opacity: 0.9; margin-top: 3px; }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 0 15px;
+        }
+        .stat-card {
+            background: #fff;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .stat-card h3 { font-size: 18px; color: var(--primary-color); }
+        .stat-card p { font-size: 12px; color: var(--text-light); margin-top: 5px; }
+
+        /* Referral Section */
+        .referral-section {
+            background: #fff;
+            margin: 15px;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .referral-section h3 {
+            font-size: 15px;
+            margin-bottom: 10px;
+            color: var(--text-dark);
+        }
+        .ref-code {
+            background: #f0f4ff;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary-color);
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+        .copy-btn {
+            width: 100%;
+            background: var(--primary-color);
+            color: #fff;
+            border: none;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        .share-links { display: flex; gap: 8px; margin-top: 10px; }
+        .share-links button {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+        }
+        .share-fb { background: #1877f2; color: #fff; }
+        .share-wa { background: #25d366; color: #fff; }
+
+        /* Orders List */
+        .section-title {
+            margin: 15px 15px 10px;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-dark);
+        }
+        .orders-list { margin: 0 15px; }
+        .order-item {
+            background: #fff;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .order-item .info { font-size: 12px; }
+        .order-item .order-id { font-weight: 600; }
+        .order-item .order-date { color: var(--text-light); font-size: 11px; }
+        .order-item .order-total {
+            font-weight: 700;
+            color: var(--primary-color);
+            font-size: 14px;
+        }
+        .status-badge {
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+            display: inline-block;
+            margin-top: 3px;
+        }
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-confirmed { background: #d4edda; color: #155724; }
+        .status-ontheway { background: #cce5ff; color: #004085; }
+        .status-delivered { background: #d1e7dd; color: #0f5132; }
+        .status-cancelled { background: #f8d7da; color: #721c24; }
+
+        /* Payment Section */
+        .payment-section {
+            background: #fff;
+            margin: 15px;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .payment-section h3 { font-size: 15px; margin-bottom: 10px; }
+        .payment-section input, .payment-section select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            outline: none;
+        }
+        .payment-section button {
+            width: 100%;
+            background: var(--success-color);
+            color: #fff;
+            border: none;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: var(--text-light);
+            font-size: 13px;
+        }
+        .loader {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-light);
+        }
+        .order-item {
+    background: #fff;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+}
+
+.order-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed #eee;
+}
+
+.product-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.product-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+}
+
+.product-thumb {
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid #eee;
+    flex-shrink: 0;
+}
+
+.product-info { flex: 1; min-width: 0; }
+
+.product-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #222;
+    white-space: wrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.product-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 3px;
+    flex-wrap: wrap;
+}
+
+.product-variant {
+    font-size: 11px;
+    background: #f0f4ff;
+    color: #3858e9;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.product-qty {
+    font-size: 11px;
+    color: #666;
+    font-weight: 500;
+}
+
+.product-price {
+    font-size: 11px;
+    color: #999;
+}
+
+.product-empty {
+    font-size: 12px;
+    color: #999;
+    font-style: italic;
+    padding: 8px 0;
+}
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1><i class="fa-solid fa-chart-line"></i> Affiliate Dashboard</h1>
+        <button class="logout-btn" onclick="logout()"><i class="fa-solid fa-sign-out-alt"></i> Logout</button>
+    </div>
+
+    <div id="dashboardContent">
+        <div class="loader"><i class="fa-solid fa-spinner fa-spin"></i> Loading...</div>
+    </div>
+
+    <script>
+        // 🎯 সেশন চেক
+        function checkSession() {
+            const token = localStorage.getItem('affiliate_token');
+            const expiry = localStorage.getItem('affiliate_expiry');
+            if (!token || !expiry || Date.now() > Number(expiry)) {
+                alert("Session expired. Please log in again.");
+                localStorage.removeItem('affiliate_token');
+                localStorage.removeItem('affiliate_expiry');
+                window.location.href = 'affiliate_login.html';
+                return null;
+            }
+            return token;
+        }
+async function loadSavedLinks() {
+    const container = document.getElementById('savedLinksContainer');
+    const token = localStorage.getItem('affiliate_token');
+    if (!token) return;
+
+    try {
+        const res = await fetch(' /affiliate/links', {
+            headers: { 'x-affiliate-token': token }
+        });
+        const data = await res.json();
+
+        if (data.success && data.links.length > 0) {
+            let html = '';
+            data.links.forEach(link => {
+                html += `
+                    <div class="saved-link-item" style="background:#f9f9ff; border:1px solid var(--border-color); padding:10px; border-radius:8px; margin-bottom:8px;">
+                        <div style="font-size:12px; font-weight:600; margin-bottom:4px;">${link.product_name}</div>
+                        <div style="font-size:10px; color:var(--text-light); margin-bottom:6px;">
+                            ID: ${link.product_id} | Created: ${new Date(link.created_at).toLocaleDateString('en-GB')}
+                        </div>
+                        <div style="display:flex; gap:6px; margin-bottom:6px;">
+                            <input type="text" value="${link.affiliate_link}" readonly style="flex:1; padding:6px; font-size:10px; border:1px solid var(--border-color); border-radius:4px; background:#fff;">
+                            <button onclick="copyReferralLink('${link.affiliate_link}')" style="background:var(--primary-color); color:#fff; border:none; padding:6px 10px; border-radius:4px; cursor:pointer; font-size:11px;">
+                                <i class="fa-solid fa-copy"></i>
+                            </button>
+                                                        <a href="${link.affiliate_link}"  style="background:var(--primary-color); color:#fff; border:none; padding:6px 10px; border-radius:4px; cursor:pointer; font-size:11px;">
+                                <i class="fa-solid fa-copy"></i>
+                            </a>
+                        </div>
+                        <div style="display:flex; gap:6px; font-size:11px;">
+                            <div style="flex:1; background:#fff; padding:5px; border-radius:4px; text-align:center;">
+                                Price: <b>৳${link.product_price}</b>
+                            </div>
+                            <div style="flex:1; background:#e8f8e8; padding:5px; border-radius:4px; text-align:center; color:var(--success-color);">
+                                Commission: <b>৳${link.commission}</b>
+                            </div>
+                        </div>
+                        <div class="share-links" style="margin-top:6px;">
+                            <button class="share-fb" onclick="shareFB('${link.affiliate_link}')"><i class="fa-brands fa-facebook"></i> FB</button>
+                            <button class="share-wa" onclick="shareWA('${link.affiliate_link}')"><i class="fa-brands fa-whatsapp"></i> WA</button>
+                            <button onclick="deleteLink(${link.id})" style="background:#ff4757; color:#fff; border:none; padding:6px; border-radius:4px; cursor:pointer; font-size:11px;"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        } else {
+            container.innerHTML = '<p style="text-align:center; font-size:12px; color:var(--text-light); padding:15px;">No saved links yet.</p>';
+        }
+    } catch (e) {
+        console.error(e);
+        container.innerHTML = '<p style="text-align:center; color:red;">Failed to load links.</p>';
+    }
+}
+        // 🎯 ড্যাশবোর্ড ডাটা লোড
+        async function loadDashboard() {
+    const token = checkSession();
+    if (!token) return; // checkSession নিজেই রিডাইরেক্ট করে দেবে
+    
+    const container = document.getElementById('dashboardContent');
+    
+    // 🎯 লোডিং স্টেট
+    container.innerHTML = '<div style="text-align:center; padding:40px; color:var(--text-light);"><i class="fa-solid fa-spinner fa-spin" style="font-size:30px;"></i><p style="margin-top:10px;">Loading dashboard...</p></div>';
+    
+    try {
+        const response = await fetch(' /affiliate/dashboard', {
+            headers: { 'x-affiliate-token': token.trim() }
+        });
+        
+        // 🎯 401 হলে লগইন পেজে
+        if (response.status === 401) {
+            alert("Session expired. Please log in again.");
+            localStorage.removeItem('affiliate_token');
+            localStorage.removeItem('affiliate_expiry');
+            window.location.href = 'affiliate-login.html';
+            return;
+        }
+        
+        // 🎯 অন্য কোনো এরর হলে
+        if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            container.innerHTML = `<div style="text-align:center; padding:40px; color:var(--danger-color);">
+                <i class="fa-solid fa-exclamation-triangle" style="font-size:30px;"></i>
+                <p style="margin-top:10px;">Failed to load dashboard. ${errData.error || ''}</p>
+                <button onclick="loadDashboard()" style="margin-top:10px; padding:8px 20px; background:var(--primary-color); color:#fff; border:none; border-radius:6px; cursor:pointer;">Retry</button>
+            </div>`;
+            return;
+        }
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            renderDashboard(data);
+        } else {
+            container.innerHTML = `<div style="text-align:center; padding:40px; color:var(--danger-color);">
+                <i class="fa-solid fa-exclamation-triangle" style="font-size:30px;"></i>
+                <p style="margin-top:10px;">${data.error || 'Failed to load dashboard.'}</p>
+            </div>`;
+        }
+        
+    } catch (error) {
+        console.error("Load Dashboard Error:", error);
+        container.innerHTML = `<div style="text-align:center; padding:40px; color:var(--danger-color);">
+            <i class="fa-solid fa-wifi" style="font-size:30px;"></i>
+            <p style="margin-top:10px;">Network error. Please check your connection.</p>
+            <button onclick="loadDashboard()" style="margin-top:10px; padding:8px 20px; background:var(--primary-color); color:#fff; border:none; border-radius:6px; cursor:pointer;">Retry</button>
+        </div>`;
+    }
+}
+        function renderDashboard(data) {
+    const aff = data.affiliate;
+    const orders = data.orders || [];
+    
+    // 🎯 রেফারেল শেয়ার লিংক
+    const baseUrl = window.location.origin;
+    const shareLink = `${baseUrl}/single-product.html?ref=${aff.referral_code}`;
+    
+    // ── অর্ডার লিস্ট HTML ──
+    let ordersHTML = '';
+    if (orders.length === 0) {
+        ordersHTML = '<div class="empty-state">No orders yet. Start sharing your link!</div>';
+    } else {
+        orders.forEach(o => {
+            let statusClass = 'status-pending';
+            const st = String(o.status || '').toLowerCase();
+            if (st === 'confirmed') statusClass = 'status-confirmed';
+            else if (st === 'on the way') statusClass = 'status-ontheway';
+            else if (st === 'delivered') statusClass = 'status-delivered';
+            else if (st === 'cancelled' || st === 'returned') statusClass = 'status-cancelled';
+            
+            const orderId = o.order_id || o.id || 'N/A';
+            const orderDate = o.date || o.order_date || 'N/A';
+            
+            let productsHTML = '';
+            const items = Array.isArray(o.items) ? o.items : [];
+            
+            if (items.length === 0) {
+                productsHTML = `<div class="product-empty">Product details unavailable</div>`;
+            } else {
+                items.forEach(item => {
+                    const img = item.thumbnail || item.image || '';
+                    const imgUrl = img ? `https://merrono.com/${img}` : 'https://via.placeholder.com/50';
+                    const name = item.name || 'Product';
+                    const qty = Number(item.quantity) || 1;
+                    const rawVariant = item.selectvariant || item.variant || '';
+                    const showVariant = rawVariant && rawVariant.toLowerCase() !== 'none';
+                    const price = item.discounted_price || item.base_price || 0;
+                    
+                    productsHTML += `
+                        <div class="product-row">
+                            <img src="${imgUrl}" alt="${name}" class="product-thumb" onerror="this.src='https://via.placeholder.com/50'">
+                            <div class="product-info">
+                                <div class="product-name">${name}</div>
+                                <div class="product-meta">
+                                    ${showVariant ? `<span class="product-variant">${rawVariant}</span>` : ''}
+                                    <span class="product-qty">Qty: ${qty}</span>
+                                    <span class="product-price">৳${price}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            
+            ordersHTML += `
+                <div class="order-item">
+                    <div class="order-header">
+                        <div class="info">
+                            <div class="order-id">#${orderId}</div>
+                            <div class="order-date">${orderDate}</div>
+                            <span class="status-badge ${statusClass}">${o.status || 'Pending'}</span>
+                        </div>
+                        <div style="text-align:right;">
+                            <div class="order-total">৳${o.total || 0}</div>
+                        </div>
+                    </div>
+                    <div class="product-list">${productsHTML}</div>
+                </div>
+            `;
+        });
+    }
+    
+    // 🎯 স্ট্যাটস হিসাব (সার্ভার থেকে আসা ডাটা ব্যবহার)
+    const totalEarnings = (Number(aff.total_earnings) || 0);
+    const pendingAmount = (Number(aff.pending_amount) || 0);
+    const balance = (Number(aff.balance) || 0);
+    const totalOrders = (Number(aff.total_orders) || 0);
+    
+    // ── মূল HTML ──
+    const html = `
+        <!-- Profile -->
+        <div class="profile-card">
+            <div class="name">${aff.name}</div>
+            <div class="email">${aff.email}</div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>৳${totalEarnings}</h3>
+                <p>Total Earnings</p>
+            </div>
+            <div class="stat-card">
+                <h3 style="color: var(--warning-color);">৳${pendingAmount}</h3>
+                <p>Pending</p>
+            </div>
+            <div class="stat-card">
+                <h3 style="color: var(--success-color);">৳${balance}</h3>
+                <p>Balance</p>
+            </div>
+            <div class="stat-card">
+                <h3>${totalOrders}</h3>
+                <p>Total Orders</p>
+            </div>
+        </div>
+
+        <!-- Referral Section -->
+        <div class="referral-section">
+            <h3><i class="fa-solid fa-link"></i> Create Affiliate Link</h3>
+            <div class="ref-code">Your Code: ${aff.referral_code}</div>
+            <input type="text" id="singleProductLink" placeholder="Paste product link (single-product.html?id=...)" style="width:100%; padding:10px; border:1px solid var(--border-color); border-radius:6px; margin-bottom:10px; font-family:inherit; font-size:13px; outline:none;">
+            <button class="copy-btn" onclick="generateAndSaveLink('${aff.referral_code}')">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Generate & Save Link
+            </button>
+        </div>
+
+        <!-- Saved Links -->
+        <div class="referral-section">
+            <h3><i class="fa-solid fa-list"></i> My Saved Links</h3>
+            <div id="savedLinksContainer">
+                <div class="loader" style="padding:15px;"><i class="fa-solid fa-spinner fa-spin"></i></div>
+            </div>
+        </div>
+
+        <!-- Payment Request -->
+        <div class="payment-section">
+            <h3><i class="fa-solid fa-money-bill-wave"></i> Request Payment</h3>
+            <input type="number" id="payAmount" placeholder="Amount (৳) - Min 500">
+            <select id="payMethod">
+                <option value="bKash">bKash</option>
+                <option value="Nagad">Nagad</option>
+                <option value="Rocket">Rocket</option>
+            </select>
+            <input type="text" id="payAccount" placeholder="Your Account Number">
+            <button onclick="requestPayment()">Request Payment</button>
+        </div>
+
+        <!-- Payment History -->
+        <div class="payment-section" style="margin-top:15px;">
+            <h3><i class="fa-solid fa-history"></i> Payment History</h3>
+            <div id="paymentHistoryContainer">
+                <div class="loader" style="padding:15px;"><i class="fa-solid fa-spinner fa-spin"></i></div>
+            </div>
+        </div>
+
+        <!-- Orders -->
+        <div class="section-title"><i class="fa-solid fa-receipt"></i> Recent Orders</div>
+        <div class="orders-list">${ordersHTML}</div>
+    `;
+    
+    document.getElementById('dashboardContent').innerHTML = html;
+    
+    // 🎯 setTimeout বাদ দিয়ে সরাসরি কল (DOM আপডেটের পর)
+    setTimeout(() => {
+        loadSavedLinks();
+        loadPaymentHistory();
+    }, 3000);
+}
+        
+        // 🎯 পেমেন্ট হিস্ট্রি লোড
+async function loadPaymentHistory() {
+    const container = document.getElementById('paymentHistoryContainer');
+    if (!container) return; // 🎯 কন্টেইনার না থাকলে বন্ধ
+    
+    const token = localStorage.getItem('affiliate_token');
+    if (!token) return;
+    
+    try {
+        const res = await fetch(' /affiliate/payment-history', {
+            headers: { 'x-affiliate-token': token.trim() }
+        });
+        
+        // 🎯 401 হলে সেশন এক্সপায়ার
+        if (res.status === 401) {
+            localStorage.removeItem('affiliate_token');
+            localStorage.removeItem('affiliate_expiry');
+            window.location.href = 'affiliate-login.html';
+            return;
+        }
+        
+        if (!res.ok) {
+            container.innerHTML = '<p style="text-align:center; font-size:12px; color:var(--danger-color); padding:10px;">Failed to load history.</p>';
+            return;
+        }
+        
+        const data = await res.json();
+        
+        // 🎯 history অ্যারে না থাকলে খালি অ্যারে
+        const history = Array.isArray(data.history) ? data.history : [];
+        
+        if (data.success && history.length > 0) {
+            let html = '';
+            history.forEach(req => {
+                let statusColor = 'var(--warning-color)';
+                let statusText = 'Pending';
+                
+                if (req.status === 'Approved') {
+                    statusColor = 'var(--success-color)';
+                    statusText = 'Approved';
+                } else if (req.status === 'Rejected') {
+                    statusColor = 'var(--danger-color)';
+                    statusText = 'Rejected';
+                }
+                
+                const dateStr = req.requested_at ?
+                    new Date(req.requested_at).toLocaleDateString('en-GB') :
+                    'N/A';
+                
+                html += `
+                    <div style="background:#f9f9ff; padding:10px; border-radius:8px; margin-bottom:8px; border-left:3px solid ${statusColor}; font-size:12px;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                            <div>
+                                <div style="font-weight:600;">৳${req.amount} via ${req.method}</div>
+                                <div style="font-size:11px; color:var(--text-light);">${req.account_number || 'N/A'}</div>
+                                <div style="font-size:10px; color:var(--text-light);">${dateStr}</div>
+                            </div>
+                            <div style="text-align:right;">
+                                <span style="color:${statusColor}; font-weight:600; font-size:11px;">${statusText}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        } else {
+            container.innerHTML = '<p style="text-align:center; font-size:12px; color:var(--text-light); padding:10px;">No payment history yet.</p>';
+        }
+    } catch (e) {
+        console.error("Payment History Error:", e);
+        container.innerHTML = '<p style="color:var(--danger-color); text-align:center; font-size:12px; padding:10px;">Failed to load history.</p>';
+    }
+}
+// 🎯 অ্যাফিলিয়েট লিংক জেনারেট
+// 🎯 লিংক জেনারেট + সেভ
+async function generateAndSaveLink(referralCode) {
+    const input = document.getElementById('singleProductLink');
+    const linkValue = input.value.trim();
+    
+    if (!linkValue) {
+        alert("Please paste a product link.");
+        return;
+    }
+
+    // 🎯 URL ভ্যালিডেশন
+    let finalUrl = linkValue;
+    if (!finalUrl.startsWith('http')) finalUrl = 'https://' + finalUrl;
+
+    let productId = null;
+    try {
+        const url = new URL(finalUrl);
+        if (!url.pathname.includes('single-product.html') || !url.searchParams.has('id')) {
+            alert("Invalid link! Only product page links (single-product.html?id=...) are allowed.");
+            return;
+        }
+        productId = url.searchParams.get('id');
+        
+        // 🎯 productId সংখ্যা কিনা চেক
+        if (!productId || !/^\d+$/.test(productId)) {
+            alert("Invalid product ID in the link.");
+            return;
+        }
+    } catch (e) {
+        alert("Invalid URL format.");
+        return;
+    }
+
+    // 🎯 টোকেন চেক
+    const token = localStorage.getItem('affiliate_token');
+    if (!token) {
+        alert("Session expired. Please log in again.");
+        window.location.href = 'affiliate-login.html';
+        return;
+    }
+
+    // 🎯 বাটন ডিজেবল (ডাবল ক্লিক রোধে)
+    const generateBtn = document.querySelector('.copy-btn');
+    if (generateBtn) {
+        generateBtn.disabled = true;
+        generateBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating...';
+    }
+
+    try {
+        // 🎯 সার্ভার থেকে প্রোডাক্টের দাম আনা
+        let price = 0, commission = 0, productName = 'Unknown';
+        
+        try {
+            const pRes = await fetch(` /products/${productId}`);
+            if (pRes.ok) {
+                const pData = await pRes.json();
+                const product = pData.data;
+                if (product) {
+                    productName = product.name || 'Unknown';
+                    price = Number(product.discounted_price || product.base_price) || 0;
+                    
+                    // 🎯 কমিশন হিসাব (আপনার লজিক অনুযায়ী)
+                    const originalMerronoPrice = Math.round((product.base_price || 0) / 1.5);
+                    commission = Math.max(0, Math.round((price - originalMerronoPrice) * 0.5));
+                }
+            } else {
+                alert("Product not found on server.");
+                return;
+            }
+        } catch (e) {
+            console.error("Product fetch error:", e);
+            alert("Failed to fetch product details. Please try again.");
+            return;
+        }
+
+        // 🎯 রেফারেল লিংক তৈরি
+        const affiliateUrl = new URL(`${window.location.origin}/single-product.html?id=${productId}`);
+        affiliateUrl.searchParams.set('ref', referralCode);
+        const affiliateLink = affiliateUrl.toString();
+
+        // 🎯 সার্ভারে সেভ
+        const res = await fetch(' /affiliate/save-link', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'x-affiliate-token': token.trim()
+            },
+            body: JSON.stringify({
+                product_id: productId,
+                product_name: productName,
+                product_price: price,
+                commission: commission,
+                affiliate_link: affiliateLink
+            })
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok && data.success) {
+            alert("Link generated & saved!");
+            input.value = '';
+            loadSavedLinks(); // লিস্ট রিফ্রেশ
+        } else if (res.status === 401) {
+            alert("Session expired. Please log in again.");
+            localStorage.removeItem('affiliate_token');
+            localStorage.removeItem('affiliate_expiry');
+            window.location.href = 'affiliate-login.html';
+        } else {
+            // 🎯 ডুপ্লিকেট লিংকের জন্য এরর হ্যান্ডলিং
+            if (data.error && data.error.toLowerCase().includes('exists')) {
+                alert("You have already created a link for this product! Please check your saved links.");
+            } else {
+                alert(data.error || "Failed to save link.");
+            }
+        }
+    } catch (e) {
+        console.error("Generate & Save Error:", e);
+        alert("Network error. Please check your connection.");
+    } finally {
+        // 🎯 বাটন পুনরায় এনাবল
+        if (generateBtn) {
+            generateBtn.disabled = false;
+            generateBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Generate & Save Link';
+        }
+    }
+}
+// 🎯 সেভ করা লিংক লোড
+
+
+// 🎯 লিংক ডিলিট
+async function deleteLink(linkId) {
+    if (!confirm("Delete this link?")) return;
+    const token = localStorage.getItem('affiliate_token');
+    try {
+        const res = await fetch(` /affiliate/link/${linkId}`, {
+            method: 'DELETE',
+            headers: { 'x-affiliate-token': token }
+        });
+        if (res.ok) {
+            loadSavedLinks();
+        }
+    } catch (e) { console.error(e); }
+}
+        // 🎯 রেফারেল লিংক কপি
+        function copyReferralLink(link) {
+            navigator.clipboard.writeText(link).then(() => {
+                alert("Link copied! Share it on your social media.");
+            }).catch(() => {
+                // ফলব্যাক
+                const input = document.createElement('input');
+                input.value = link;
+                document.body.appendChild(input);
+                input.select();
+                document.execCommand('copy');
+                document.body.removeChild(input);
+                alert("Link copied!");
+            });
+        }
+
+        function shareFB(link) {
+            window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`, '_blank');
+        }
+        function shareWA(link) {
+            window.open(`https://wa.me/?text=${encodeURIComponent('Check out this product: ' + link)}`, '_blank');
+        }
+
+        // 🎯 পেমেন্ট রিকোয়েস্ট
+        async function requestPayment() {
+            const token = localStorage.getItem('affiliate_token');
+            const amount = parseFloat(document.getElementById('payAmount').value);
+            const method = document.getElementById('payMethod').value;
+            const account = document.getElementById('payAccount').value.trim();
+
+            if (!amount || amount <= 0 || !account) {
+                alert("Please enter valid amount and account number.");
+                return;
+            }
+
+            try {
+                const response = await fetch(' /affiliate/request-payment', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-affiliate-token': token
+                    },
+                    body: JSON.stringify({ amount, method, account_number: account })
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    alert("Payment request submitted! Admin will process it soon.");
+                    loadDashboard(); // রিফ্রেশ
+                } else {
+                    alert(data.error || "Failed to request payment.");
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Network error.");
+            }
+        }
+
+        // 🎯 লগআউট
+        function logout() {
+            if (!confirm("Are you sure you want to logout?")) return;
+            localStorage.removeItem('affiliate_token');
+            localStorage.removeItem('affiliate_expiry');
+            localStorage.removeItem('affiliate_info');
+            window.location.href = 'affiliate_login.html';
+        }
+
+        // 🎯 পেজ লোড
+        
+        loadDashboard();
+    </script>
+</body>
+</html>

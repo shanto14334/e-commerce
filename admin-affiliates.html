@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Affiliates Management - Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4a3aff;
+            --text-dark: #333;
+            --text-light: #777;
+            --bg-gray: #f5f6f8;
+            --border: #e0e0e0;
+            --success: #28a745;
+            --warning: #ff9800;
+            --danger: #ff4757;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Hind Siliguri', sans-serif; background: var(--bg-gray); color: var(--text-dark); padding-bottom: 30px; }
+
+        /* Header */
+        .header {
+            background: #fff; padding: 15px 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .header h1 { font-size: 18px; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+        .back-btn { text-decoration: none; color: var(--text-dark); font-size: 14px; background: var(--bg-gray); padding: 8px 12px; border-radius: 6px; }
+
+        .container { max-width: 1000px; margin: 0 auto; padding: 15px; }
+
+        /* Tabs */
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab-btn {
+            flex: 1; padding: 12px; background: #fff; border: 1px solid var(--border);
+            border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;
+            font-family: inherit; transition: 0.2s;
+        }
+        .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+        /* Affiliate Card */
+        .aff-card {
+            background: #fff; border-radius: 10px; padding: 15px;
+            margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .aff-header {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px dashed var(--border);
+        }
+        .aff-name { font-size: 16px; font-weight: 700; }
+        .aff-contact { font-size: 12px; color: var(--text-light); margin-top: 3px; }
+        .aff-code {
+            background: #f0f4ff; color: var(--primary);
+            padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700;
+        }
+        .aff-stats {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+            margin-bottom: 10px;
+        }
+        .stat-box {
+            background: var(--bg-gray); padding: 8px; border-radius: 6px;
+            text-align: center;
+        }
+        .stat-box .value { font-size: 14px; font-weight: 700; }
+        .stat-box .label { font-size: 10px; color: var(--text-light); margin-top: 2px; }
+
+        /* Payment Request Card */
+        .pay-card {
+            background: #fff; border-radius: 10px; padding: 15px;
+            margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .pay-status {
+            padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;
+        }
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-approved { background: #d4edda; color: #155724; }
+        .status-rejected { background: #f8d7da; color: #721c24; }
+
+        .action-btn {
+            border: none; padding: 6px 12px; border-radius: 5px;
+            cursor: pointer; font-size: 12px; font-weight: 600;
+            font-family: inherit;
+        }
+        .btn-approve { background: var(--success); color: #fff; }
+        .btn-reject { background: var(--danger); color: #fff; }
+
+        .empty-state { text-align: center; padding: 40px; color: var(--text-light); }
+        .loader { text-align: center; padding: 30px; color: var(--text-light); }
+        
+        /* Responsive */
+        @media (max-width: 600px) {
+            .aff-stats { grid-template-columns: repeat(2, 1fr); }
+            .header h1 { font-size: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1><i class="fa-solid fa-users"></i> Affiliates Management</h1>
+        <a href="admin.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Back</a>
+    </div>
+
+    <div class="container">
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('affiliates', this)">
+                <i class="fa-solid fa-users"></i> All Affiliates
+            </button>
+            <button class="tab-btn" onclick="switchTab('payments', this)">
+                <i class="fa-solid fa-money-bill-wave"></i> Payment Requests
+            </button>
+        </div>
+
+        <!-- Affiliates List -->
+        <div id="affiliatesTab">
+            <div id="affiliatesContainer" class="loader">
+                <i class="fa-solid fa-spinner fa-spin"></i> Loading...
+            </div>
+        </div>
+
+        <!-- Payment Requests -->
+        <div id="paymentsTab" style="display:none;">
+            <div id="paymentRequestsContainer" class="loader">
+                <i class="fa-solid fa-spinner fa-spin"></i> Loading...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 🎯 সেশন চেক
+        if (sessionStorage.getItem('adminLoggedIn') !== 'true') {
+            window.location.href = 'admin.html';
+        }
+
+        // 🎯 ট্যাব পরিবর্তন
+        function switchTab(tab, btn) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            document.getElementById('affiliatesTab').style.display = tab === 'affiliates' ? 'block' : 'none';
+            document.getElementById('paymentsTab').style.display = tab === 'payments' ? 'block' : 'none';
+
+            if (tab === 'affiliates') loadAffiliates();
+            else loadPaymentRequests();
+        }
+
+        // 🎯 অ্যাফিলিয়েট লোড
+        async function loadAffiliates() {
+            const container = document.getElementById('affiliatesContainer');
+            try {
+                const response = await fetch(' /admin/affiliates');
+                const data = await response.json();
+                const affiliates = data.data || [];
+
+                if (affiliates.length === 0) {
+                    container.innerHTML = '<div class="empty-state"><i class="fa-solid fa-users-slash" style="font-size:40px; margin-bottom:10px;"></i><p>No affiliates registered yet.</p></div>';
+                    return;
+                }
+
+                let html = '';
+                affiliates.forEach(aff => {
+                    html += `
+                        <div class="aff-card">
+                            <div class="aff-header">
+                                <div>
+                                    <div class="aff-name">${aff.name}</div>
+                                    <div class="aff-contact"><i class="fa-solid fa-envelope"></i> ${aff.email} | <i class="fa-solid fa-phone"></i> ${aff.phone || 'N/A'}</div>
+                                </div>
+                                <div class="aff-code">${aff.referral_code}</div>
+                            </div>
+                            <div class="aff-stats">
+                                <div class="stat-box">
+                                    <div class="value" style="color: var(--primary);">৳${aff.total_earnings}</div>
+                                    <div class="label">Total Earning</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="value" style="color: var(--warning);">৳${aff.pending_payment}</div>
+                                    <div class="label">Pending</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="value" style="color: var(--success);">৳${aff.paid_amount}</div>
+                                    <div class="label">Paid</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="value">${aff.total_orders}</div>
+                                    <div class="label">Orders</div>
+                                </div>
+                            </div>
+                            <div style="font-size: 11px; color: var(--text-light);">
+                                <i class="fa-regular fa-calendar"></i> Joined: ${new Date(aff.created_at).toLocaleDateString('en-GB')}
+                            </div>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+            } catch (error) {
+                console.error(error);
+                container.innerHTML = '<p style="text-align:center; color:red;">Failed to load affiliates.</p>';
+            }
+        }
+
+        // 🎯 পেমেন্ট রিকোয়েস্ট লোড
+        async function loadPaymentRequests() {
+            const container = document.getElementById('paymentRequestsContainer');
+            try {
+                const response = await fetch(' /admin/payment-requests');
+                const data = await response.json();
+                const requests = data.data || [];
+
+                if (requests.length === 0) {
+                    container.innerHTML = '<div class="empty-state"><i class="fa-solid fa-receipt" style="font-size:40px; margin-bottom:10px;"></i><p>No payment requests.</p></div>';
+                    return;
+                }
+
+                let html = '';
+                requests.forEach(req => {
+                    let statusClass = 'status-pending';
+                    if (req.status === 'Approved') statusClass = 'status-approved';
+                    else if (req.status === 'Rejected') statusClass = 'status-rejected';
+
+                    let actionButtons = '';
+                    if (req.status === 'Pending') {
+                        actionButtons = `
+                            <button class="action-btn btn-approve" onclick="updatePaymentStatus(${req.id}, 'Approved')">
+                                <i class="fa-solid fa-check"></i> Approve
+                            </button>
+                            <button class="action-btn btn-reject" onclick="updatePaymentStatus(${req.id}, 'Rejected')" style="margin-left:5px;">
+                                <i class="fa-solid fa-times"></i> Reject
+                            </button>
+                        `;
+                    }
+
+                    html += `
+                        <div class="pay-card">
+                            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                                <div>
+                                    <div style="font-weight:700;">${req.affiliate_name}</div>
+                                    <div style="font-size:12px; color:var(--text-light);">${req.referral_code}</div>
+                                </div>
+                                <span class="pay-status ${statusClass}">${req.status}</span>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-gray); padding:10px; border-radius:6px; margin-bottom:8px;">
+                                <div>
+                                    <div style="font-size:12px; color:var(--text-light);">${req.method} - ${req.account_number}</div>
+                                    <div style="font-size:11px; color:var(--text-light);">${new Date(req.requested_at).toLocaleString('en-GB')}</div>
+                                </div>
+                                <div style="font-size:18px; font-weight:700; color:var(--primary);">৳${req.amount}</div>
+                            </div>
+                            <div style="text-align:right;">${actionButtons}</div>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+            } catch (error) {
+                console.error(error);
+                container.innerHTML = '<p style="text-align:center; color:red;">Failed to load requests.</p>';
+            }
+        }
+
+        // 🎯 পেমেন্ট স্ট্যাটাস আপডেট
+        async function updatePaymentStatus(reqId, status) {
+            if (!confirm(`Mark this request as ${status}?`)) return;
+
+            try {
+                const response = await fetch(` /admin/payment-requests/${reqId}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status })
+                });
+                if (response.ok) {
+                    alert(`Request ${status} successfully!`);
+                    loadPaymentRequests();
+                }
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        // 🎯 পেজ লোড
+        loadAffiliates();
+    </script>
+</body>
+</html>
