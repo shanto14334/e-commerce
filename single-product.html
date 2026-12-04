@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Product Details - NextShop</title>
+    <title>Product Details - KankritGadgets</title>
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
@@ -646,7 +646,7 @@ async function fetchSingleProduct(id) {
     }
 
     try {
-        const response = await fetch(`http://localhost:3000/products/${id}`);
+        const response = await fetch(`/products/${id}`);
         if (response.ok) {
             const result = await response.json();
             const product = result.data;
