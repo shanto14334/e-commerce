@@ -447,7 +447,16 @@
     line-height: 1.3;
     min-height: 31px;
 }
-
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 20px);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+        }
 .related-section .product-card .product-sku {
     font-size: 10px;
     color: var(--text-light);
@@ -1023,8 +1032,13 @@ const quantitySectionHTML = `
         </div>
 
         <div class="product-info">
-            <h1 class="product-title">${product.name}</h1>
-            <div class="category-brand">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+                    <h1 class="product-title" style="flex: 1;">${product.name}</h1>
+                    <button onclick="copyProductLink()" style="background: var(--bg-gray); border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 12px; cursor: pointer; color: var(--text-dark); display: flex; align-items: center; gap: 5px; font-family: 'Hind Siliguri', sans-serif; font-size: 12px; white-space: nowrap;" title="Copy product link">
+                        <i class="fa-solid fa-copy"></i> Copy
+                    </button>
+                </div>      
+                <div class="category-brand">
                 Category: <span style="color:var(--primary-color)">${categoryName}</span> | 
                 Brand: <span style="color:var(--primary-color)">${brandName}</span>
             </div>
@@ -1215,6 +1229,65 @@ console.log(variant)
 }
 // 🎯 লোকাল স্টোরেজে কার্টে যোগ
 // 🎯 উইশলিস্ট টগল
+
+// 🎯 প্রোডাক্ট লিংক কপি করার ফাংশন
+function copyProductLink() {
+    const currentUrl = window.location.href; // বর্তমান পেজের URL
+    
+    navigator.clipboard.writeText(currentUrl).then(() => {
+        // 🎯 সফল হলে টোস্ট/অ্যালার্ট
+        showCopyToast("Link copied successfully!");
+    }).catch(() => {
+        // 🎯 ফলব্যাক (পুরনো ব্রাউজারের জন্য)
+        const input = document.createElement('input');
+        input.value = currentUrl;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+        showCopyToast("Link copied successfully!");
+    });
+}
+
+// 🎯 টোস্ট মেসেজ দেখানোর ফাংশন (সুন্দর অ্যানিমেশনসহ)
+function showCopyToast(message) {
+    // আগের টোস্ট থাকলে সরিয়ে ফেলুন
+    const existingToast = document.getElementById('copyToast');
+    if (existingToast) existingToast.remove();
+
+    const toast = document.createElement('div');
+    toast.id = 'copyToast';
+    toast.innerText = message;
+    toast.style.cssText = `
+        position: fixed;
+        bottom: 100px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #28a745;
+        color: #fff;
+        padding: 12px 24px;
+        border-radius: 25px;
+        font-size: 14px;
+        font-weight: 600;
+        z-index: 9999;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        animation: slideUp 0.3s ease-out;
+        font-family: 'Hind Siliguri', sans-serif;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    `;
+    toast.innerHTML = `<i class="fa-solid fa-check-circle"></i> ${message}`;
+    document.body.appendChild(toast);
+
+    // ২ সেকেন্ড পর সরিয়ে ফেলুন
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(() => toast.remove(), 300);
+    }, 2000);
+    }
+    
 function toggleWishlist(product, btnElement) {
     // 🎯 যদি product সরাসরি না আসে, তবে window.currentProduct থেকে নেওয়ার চেষ্টা (ফলব্যাক)
     if (!product) {
