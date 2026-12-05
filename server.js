@@ -20,6 +20,24 @@ const SECRET_KEY = "AYXhVNFkcaQDa0IASayq8A35TG6tcPm3pwqTwYY5OJ6geNnwc4FKrAPyJ1Jn
 let cachedProducts = null; 
 let isCacheReady = false;
 // 🎯 হেল্পার ফাংশন: প্রোডাক্ট ID থেকে ফিক্সড ডিসকাউন্ট বের করা
+require('dotenv').config();
+const { MongoClient,ObjectId } = require('mongodb');
+const MONGODB_URI = process.env.MONGODB_URI;
+let db;
+
+async function connectDB() {
+  try {
+    const client = new MongoClient(MONGODB_URI);
+    await client.connect();
+    db = client.db('nextshop'); // 🎯 আপনার ডাটাবেসের নাম
+    console.log("✅ MongoDB Connected successfully!");
+  } catch (error) {
+    console.error("❌ MongoDB connection failed:", error.message);
+    process.exit(1);
+  }
+}
+
+
 function getFixedDiscount(productId) {
     // ৫ থেকে ২০ এর মধ্যে ডিসকাউন্ট (ID এর ভিত্তিতে)
     return (productId % 16) + 5; // 5, 6, 7 ... 20
@@ -398,35 +416,6 @@ app.get("/payment-methods", async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
-// Address Create API
-app.post("/addresses", async (req, res) => {
-  try {
-    console.log("Address Data:", req.body);
-
-    const response = await fetch("https://merrono.com/api/v3/addresses", {
-      method: "POST",
-      headers: {
-        "Accept": "application/json",
-        "Content-Type": "application/json",
-        "X-API-KEY": API_KEY,
-        "X-SECRET-KEY": SECRET_KEY
-      },
-      body: JSON.stringify(req.body)
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      return res.status(response.status).json(data);
-    }
-
-    res.status(200).json(data);
-  } catch (error) {
-    console.log("Address Error:", error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
 
 // ==========================================
 // DYNAMIC PRODUCT SEO ROUTE
@@ -630,69 +619,23 @@ ${JSON.stringify(structuredData).replace(/</g, "\\u003c")}
         res.status(500).send("Failed to load product page");
     }
 });
-
-// ==========================================
-// Checkout Preview API
-// ==========================================
-app.post("/checkout/preview", async (req, res) => {
-  try {
-    console.log("Preview Request Body:", req.body);
-
-    const response = await fetch("https://merrono.com/api/v3/checkout/preview", {
-      method: "POST",
-      headers: {
-        "Accept": "application/json",
-        "Content-Type": "application/json",
-        "X-API-KEY": API_KEY,
-        "X-SECRET-KEY": SECRET_KEY
-      },
-      body: JSON.stringify(req.body)
-    });
-
-    const data = await response.json();
-    console.log("Preview Response from Merrono:", data);
-
-    if (!response.ok) {
-      return res.status(response.status).json(data);
-    }
-
-    res.status(200).json(data);
-
-  } catch (error) {
-    console.log("Preview Error:", error);
-    res.status(500).json({ error: error.message });
-  }
-});
 app.post("/orders", async (req, res) => {
   try {
     console.log("Order Request:", req.body);
 
-    // 🎯 অর্ডার ডাটা (req.body-তে সব তথ্য আছে)
     const newOrder = {
       ...req.body,
       received_at: new Date().toISOString()
     };
 
-    // 🎯 orders.json-এ সেভ
-    let existingOrders = [];
-    if (fs.existsSync(ordersFilePath)) {
-      try {
-        const fileContent = fs.readFileSync(ordersFilePath, 'utf8');
-        existingOrders = fileContent ? JSON.parse(fileContent) : [];
-        if (!Array.isArray(existingOrders)) existingOrders = [];
-      } catch (e) {
-        existingOrders = [];
-      }
-    }
+    // 🎯 MongoDB তে সেভ
+    const result = await db.collection('orders').insertOne(newOrder);
 
-    existingOrders.push(newOrder);
-    fs.writeFileSync(ordersFilePath, JSON.stringify(existingOrders, null, 2), 'utf8');
-
-    // 🎯 রেসপন্স
+    // 🎯 insertedId সহ রেসপন্স
     res.status(200).json({
       success: true,
       message: "Order placed successfully",
-      data: newOrder
+      data: { ...newOrder, _id: result.insertedId }
     });
 
   } catch (error) {
@@ -701,74 +644,80 @@ app.post("/orders", async (req, res) => {
   }
 });
 app.put("/orders/:id/cancel", async (req, res) => {
-    try {
-        const orderId = req.params.id;
+  try {
+    const orderId = req.params.id;
 
-        if (!fs.existsSync(ordersFilePath)) {
-            return res.status(404).json({
-                success: false,
-                message: "Orders file not found"
-            });
-        }
-
-        let existingOrders = JSON.parse(
-            fs.readFileSync(ordersFilePath, 'utf8') || '[]'
-        );
-
-        if (!Array.isArray(existingOrders)) {
-            existingOrders = [];
-        }
-
-        // অর্ডার খুঁজে বের করা
-        const orderIndex = existingOrders.findIndex(order =>
-            String(order.id) === String(orderId) ||
-            String(order.order_id) === String(orderId)
-        );
-
-        if (orderIndex === -1) {
-            return res.status(404).json({
-                success: false,
-                message: "Order not found"
-            });
-        }
-
-        const order = existingOrders[orderIndex];
-
-        // আগে থেকেই Cancelled কিনা
-        if (order.status === "Cancelled") {
-            return res.status(400).json({
-                success: false,
-                message: "Order already cancelled"
-            });
-        }
-
-        // Status পরিবর্তন
-        order.status = "Cancelled";
-        order.cancelled_at = new Date().toISOString();
-
-        // JSON ফাইলে সেভ
-        fs.writeFileSync(
-            ordersFilePath,
-            JSON.stringify(existingOrders, null, 2),
-            'utf8'
-        );
-
-        res.status(200).json({
-            success: true,
-            message: "Order cancelled successfully",
-            data: order
-        });
-
-    } catch (error) {
-        console.log("Cancel Order Error:", error);
-
-        res.status(500).json({
-            success: false,
-            message: error.message
-        });
+    // 🎯 অর্ডার খোঁজা (id অথবা order_id দিয়ে)
+    let query = {};
+    if (ObjectId.isValid(orderId)) {
+      query = {
+        $or: [
+          { _id: new ObjectId(orderId) },
+          { id: orderId },
+          { order_id: orderId }
+        ]
+      };
+    } else {
+      query = {
+        $or: [
+          { id: orderId },
+          { order_id: orderId }
+        ]
+      };
     }
-});
 
+    const order = await db.collection('orders').findOne(query);
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: "Order not found"
+      });
+    }
+
+    // 🎯 আগে থেকেই Cancelled কিনা
+    if (order.status === "Cancelled") {
+      return res.status(400).json({
+        success: false,
+        message: "Order already cancelled"
+      });
+    }
+
+    // 🎯 Status আপডেট
+    const updateResult = await db.collection('orders').updateOne(
+      { _id: order._id },
+      { 
+        $set: { 
+          status: "Cancelled", 
+          cancelled_at: new Date().toISOString() 
+        } 
+      }
+    );
+
+    if (updateResult.modifiedCount === 0) {
+      return res.status(500).json({
+        success: false,
+        message: "Failed to update order"
+      });
+    }
+
+    // 🎯 আপডেটেড অর্ডার রেসপন্স
+    const updatedOrder = await db.collection('orders').findOne({ _id: order._id });
+
+    res.status(200).json({
+      success: true,
+      message: "Order cancelled successfully",
+      data: updatedOrder
+    });
+
+  } catch (error) {
+    console.log("Cancel Order Error:", error);
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+});
 // ==========================================
 // 🎯 Admin Panel API Routes
 // ==========================================
@@ -787,68 +736,76 @@ app.post("/admin/login", (req, res) => {
     res.status(401).json({ success: false, message: "Invalid password" });
   }
 });
-// 🎯 ২. সব অর্ডার দেখা (অ্যাডমিন প্যানেলের জন্য)
-app.get("/admin/orders", (req, res) => {
+app.get("/admin/orders", async (req, res) => {
   try {
-    if (!fs.existsSync(ordersFilePath)) {
-      return res.status(200).json({ data: [] });
-    }
-    const fileContent = fs.readFileSync(ordersFilePath, 'utf8');
-    const orders = fileContent ? JSON.parse(fileContent) : [];
+    // 🎯 MongoDB থেকে সব অর্ডার আনা (নতুন আগে)
+    const orders = await db.collection('orders')
+      .find({})
+      .sort({ received_at: -1 })
+      .toArray();
+
     res.status(200).json({ data: orders });
   } catch (error) {
+    console.log("Admin Orders Error:", error);
     res.status(500).json({ error: error.message });
   }
 });
-
-// 🎯 ৩. অর্ডারের স্ট্যাটাস আপডেট করা
-app.patch("/admin/orders/:orderId", (req, res) => {
+app.patch("/admin/orders/:orderId", async (req, res) => {
   try {
     const { orderId } = req.params;
     const { status } = req.body;
 
-    if (!fs.existsSync(ordersFilePath)) {
-      return res.status(404).json({ error: "No orders found" });
+    if (!status) {
+      return res.status(400).json({ error: "Status is required" });
     }
 
-    const fileContent = fs.readFileSync(ordersFilePath, 'utf8');
-    let orders = fileContent ? JSON.parse(fileContent) : [];
-    if (!Array.isArray(orders)) orders = [];
+    // 🎯 অর্ডার খোঁজার কুয়েরি (ObjectId, order_id, id — তিনভাবেই)
+    let query = {};
+    if (ObjectId.isValid(orderId)) {
+      query = {
+        $or: [
+          { _id: new ObjectId(orderId) },
+          { order_id: orderId },
+          { id: orderId }
+        ]
+      };
+    } else {
+      query = { $or: [{ order_id: orderId }, { id: orderId }] };
+    }
 
-    const orderIndex = orders.findIndex(o => 
-      String(o.order_id) === String(orderId) || String(o.id) === String(orderId)
-    );
-
-    if (orderIndex === -1) {
+    const order = await db.collection('orders').findOne(query);
+    if (!order) {
       return res.status(404).json({ error: "Order not found" });
     }
 
-    const oldStatus = orders[orderIndex].status;
-    orders[orderIndex].status = status;
+    const oldStatus = order.status;
+
+    // 🎯 স্ট্যাটাস আপডেট
+    await db.collection('orders').updateOne(
+      { _id: order._id },
+      { 
+        $set: { 
+          status: status, 
+          updated_at: new Date().toISOString() 
+        } 
+      }
+    );
 
     // 🎯 Delivered হলে অ্যাফিলিয়েট কমিশন আপডেট
-    if (status === 'Delivered' && oldStatus !== 'Delivered' && orders[orderIndex].affiliate_ref) {
+    if (status === 'Delivered' && oldStatus !== 'Delivered' && order.affiliate_ref) {
       try {
-        let affiliates = [];
-        if (fs.existsSync(affiliatesFilePath)) {
-          const affContent = fs.readFileSync(affiliatesFilePath, 'utf8');
-          affiliates = affContent ? JSON.parse(affContent) : [];
-          if (!Array.isArray(affiliates)) affiliates = [];
-        }
+        const affiliate = await db.collection('affiliates').findOne({
+          referral_code: order.affiliate_ref
+        });
 
-        const affIndex = affiliates.findIndex(
-          a => a.referral_code === orders[orderIndex].affiliate_ref
-        );
-
-        if (affIndex > -1) {
-          const affiliate = affiliates[affIndex];
-          
+        if (affiliate) {
           // 🎯 এই অর্ডারের কমিশন হিসাব
           let orderCommission = 0;
-          if (Array.isArray(orders[orderIndex].items)) {
-            orders[orderIndex].items.forEach(item => {
+          if (Array.isArray(order.items)) {
+            order.items.forEach(item => {
+              const itemId = item.id || item.product_id;
               const productLink = (affiliate.links || []).find(
-                link => String(link.product_id) === String(item.id || item.product_id)
+                link => String(link.product_id) === String(itemId)
               );
               if (productLink) {
                 const qty = Number(item.quantity) || 1;
@@ -857,13 +814,24 @@ app.patch("/admin/orders/:orderId", (req, res) => {
             });
           }
 
-          // 🎯 পেন্ডিং থেকে কমিয়ে ব্যালেন্সে যোগ
-          affiliates[affIndex].pending_payment = Math.max(0, (affiliate.pending_payment || 0) - orderCommission);
-          affiliates[affIndex].total_earnings = (affiliate.total_earnings || 0) + orderCommission;
-          affiliates[affIndex].balance = (affiliate.balance || 0) + orderCommission;
-          affiliates[affIndex].delivered_orders = (affiliate.delivered_orders || 0) + 1;
+          // 🎯 কমিশন আপডেট (pending থেকে বাদ, balance ও total-এ যোগ)
+          const newPending = Math.max(0, (affiliate.pending_payment || 0) - orderCommission);
+          const newTotal = (affiliate.total_earnings || 0) + orderCommission;
+          const newBalance = (affiliate.balance || 0) + orderCommission;
+          const newDeliveredOrders = (affiliate.delivered_orders || 0) + 1;
 
-          fs.writeFileSync(affiliatesFilePath, JSON.stringify(affiliates, null, 2), 'utf8');
+          await db.collection('affiliates').updateOne(
+            { _id: affiliate._id },
+            {
+              $set: {
+                pending_payment: newPending,
+                total_earnings: newTotal,
+                balance: newBalance,
+                delivered_orders: newDeliveredOrders
+              }
+            }
+          );
+
           console.log(`✅ Commission ৳${orderCommission} added to ${affiliate.referral_code}`);
         }
       } catch (affError) {
@@ -871,19 +839,16 @@ app.patch("/admin/orders/:orderId", (req, res) => {
       }
     }
 
-    // orders.json সেভ
-    fs.writeFileSync(ordersFilePath, JSON.stringify(orders, null, 2), 'utf8');
-
-    res.status(200).json({ success: true, order: orders[orderIndex] });
+    // 🎯 আপডেটেড অর্ডার রেসপন্স
+    const updatedOrder = await db.collection('orders').findOne({ _id: order._id });
+    res.status(200).json({ success: true, order: updatedOrder });
 
   } catch (error) {
     console.log("Order Status Update Error:", error);
     res.status(500).json({ error: error.message });
   }
 });
-
-// 🎯 অ্যাফিলিয়েট রেজিস্ট্রেশন API
-app.post("/affiliate/register", (req, res) => {
+app.post("/affiliate/register", async (req, res) => {
   try {
     const { name, email, phone, password } = req.body;
 
@@ -891,15 +856,9 @@ app.post("/affiliate/register", (req, res) => {
       return res.status(400).json({ error: "Name, email, and password are required." });
     }
 
-    let affiliates = [];
-    if (fs.existsSync(affiliatesFilePath)) {
-      const content = fs.readFileSync(affiliatesFilePath, 'utf8');
-      affiliates = content ? JSON.parse(content) : [];
-      if (!Array.isArray(affiliates)) affiliates = [];
-    }
-
-    // 🎯 ইমেইল চেক
-    if (affiliates.find(a => a.email === email)) {
+    // 🎯 ইমেইল আগে থেকে আছে কিনা চেক
+    const existingAffiliate = await db.collection('affiliates').findOne({ email });
+    if (existingAffiliate) {
       return res.status(400).json({ error: "This email is already registered." });
     }
 
@@ -919,18 +878,18 @@ app.post("/affiliate/register", (req, res) => {
       total_earnings: 0,
       pending_payment: 0,
       paid_amount: 0,
-      balance: 0,             // 🆕
+      balance: 0,
       
       // 🎯 অর্ডার কাউন্টার
       total_orders: 0,
-      delivered_orders: 0,     // 🆕
-      pending_orders: 0,       // 🆕
-      cancelled_orders: 0,     // 🆕
-      returned_orders: 0,      // 🆕
+      delivered_orders: 0,
+      pending_orders: 0,
+      cancelled_orders: 0,
+      returned_orders: 0,
       
       // 🎯 লিংক ও পেমেন্ট
-      links: [],               // 🆕
-      withdrawals: [],         // 🆕
+      links: [],
+      withdrawals: [],
       
       created_at: new Date().toISOString(),
       status: 'active',
@@ -938,8 +897,8 @@ app.post("/affiliate/register", (req, res) => {
       token_expiry: Date.now() + (3 * 60 * 60 * 1000)
     };
 
-    affiliates.push(newAffiliate);
-    fs.writeFileSync(affiliatesFilePath, JSON.stringify(affiliates, null, 2), 'utf8');
+    // 🎯 MongoDB-তে সেভ
+    const result = await db.collection('affiliates').insertOne(newAffiliate);
 
     res.status(201).json({
       success: true,
@@ -960,16 +919,23 @@ app.post("/affiliate/register", (req, res) => {
 });
 // 🎯 সার্ভারে রুট
 // 🎯 ১. সব অ্যাফিলিয়েট দেখা (অ্যাডমিনের জন্য)
-app.get("/admin/affiliates", (req, res) => {
+app.get("/admin/affiliates", async (req, res) => {
   try {
-    let affiliates = [];
-    if (fs.existsSync(affiliatesFilePath)) {
-      const content = fs.readFileSync(affiliatesFilePath, 'utf8');
-      affiliates = content ? JSON.parse(content) : [];
-      if (!Array.isArray(affiliates)) affiliates = [];
-    }
+    // 🎯 MongoDB থেকে সব অ্যাফিলিয়েট আনা (পাসওয়ার্ড ও টোকেন বাদ দিয়ে)
+    const affiliates = await db.collection('affiliates')
+      .find({}, { 
+        projection: { 
+          password: 0, 
+          session_token: 0, 
+          token_expiry: 0,
+          links: 0,          // প্রয়োজনে বাদ দিন
+          withdrawals: 0     // প্রয়োজনে বাদ দিন
+        } 
+      })
+      .sort({ created_at: -1 }) // নতুন আগে
+      .toArray();
 
-    // পাসওয়ার্ড ও টোকেন বাদ দিয়ে পাঠান
+    // 🎯 ডিফল্ট ভ্যালু নিশ্চিত করা
     const safeAffiliates = affiliates.map(a => ({
       id: a.id,
       name: a.name,
@@ -979,33 +945,34 @@ app.get("/admin/affiliates", (req, res) => {
       total_earnings: a.total_earnings || 0,
       pending_payment: a.pending_payment || 0,
       paid_amount: a.paid_amount || 0,
-      balance: a.balance || 0,               // 🆕
+      balance: a.balance || 0,
       total_orders: a.total_orders || 0,
-      delivered_orders: a.delivered_orders || 0, // 🆕
-      pending_orders: a.pending_orders || 0,      // 🆕
-      cancelled_orders: a.cancelled_orders || 0,  // 🆕
-      returned_orders: a.returned_orders || 0,    // 🆕
+      delivered_orders: a.delivered_orders || 0,
+      pending_orders: a.pending_orders || 0,
+      cancelled_orders: a.cancelled_orders || 0,
+      returned_orders: a.returned_orders || 0,
       created_at: a.created_at,
-      status: a.status
+      status: a.status || 'active'
     }));
 
     res.json({ data: safeAffiliates });
+
   } catch (error) {
     console.log("Admin Affiliates Error:", error);
     res.status(500).json({ error: error.message });
   }
 });
-
 // 🎯 ২. সব পেমেন্ট রিকোয়েস্ট দেখা (অ্যাডমিনের জন্য)
-app.get("/admin/payment-requests", (req, res) => {
+app.get("/admin/payment-requests", async (req, res) => {
   try {
-    const paymentRequestsFilePath = path.join(__dirname, 'payment_requests.json');
-    if (!fs.existsSync(paymentRequestsFilePath)) {
-      return res.json({ data: [] });
-    }
-    let requests = JSON.parse(fs.readFileSync(paymentRequestsFilePath, 'utf8'));
-    if (!Array.isArray(requests)) requests = [];
-    res.json({ data: requests.slice().reverse() }); // 🎯 রিভার্স করে নতুন আগে
+    // 🎯 MongoDB থেকে সব পেমেন্ট রিকোয়েস্ট আনা (নতুন আগে)
+    const requests = await db.collection('payment_requests')
+      .find({})
+      .sort({ requested_at: -1 })
+      .toArray();
+
+    res.json({ data: requests });
+
   } catch (error) {
     console.log("Payment Requests GET Error:", error);
     res.status(500).json({ error: error.message });
@@ -1013,124 +980,126 @@ app.get("/admin/payment-requests", (req, res) => {
 });
 
 // 🎯 ৩. পেমেন্ট রিকোয়েস্ট অ্যাপ্রুভ/রিজেক্ট (অ্যাডমিন)
-app.patch("/admin/payment-requests/:id", (req, res) => {
+app.patch("/admin/payment-requests/:id", async (req, res) => {
   try {
-    const requestId = parseInt(req.params.id);
-    const { status } = req.body; // 'Approved' বা 'Rejected'
+    const requestId = req.params.id;
+    const { status } = req.body;
 
-    const paymentRequestsFilePath = path.join(__dirname, 'payment_requests.json');
-    
-    // 🎯 payment_requests.json চেক
-    if (!fs.existsSync(paymentRequestsFilePath)) {
-      return res.status(404).json({ error: "No payment requests found" });
+    if (!status || !['Approved', 'Rejected'].includes(status)) {
+      return res.status(400).json({ error: "Invalid status" });
     }
 
-    let requests = JSON.parse(fs.readFileSync(paymentRequestsFilePath, 'utf8'));
-    if (!Array.isArray(requests)) requests = [];
+    // 🎯 requestId দিয়ে পেমেন্ট রিকোয়েস্ট খোঁজা (id অথবা _id)
+    let query = {};
+    if (ObjectId.isValid(requestId)) {
+      query = {
+        $or: [
+          { _id: new ObjectId(requestId) },
+          { id: parseInt(requestId) },
+          { id: requestId }
+        ]
+      };
+    } else {
+      query = { id: parseInt(requestId) || requestId };
+    }
 
-    const reqIndex = requests.findIndex(r => r.id === requestId);
-    if (reqIndex === -1) {
+    const request = await db.collection('payment_requests').findOne(query);
+    if (!request) {
       return res.status(404).json({ error: "Request not found" });
     }
-
-    const request = requests[reqIndex];
 
     // 🎯 আগে থেকেই প্রসেস করা হলে ব্লক
     if (request.status !== 'Pending') {
       return res.status(400).json({ error: "This request is already " + request.status });
     }
 
-    // 🎯 affiliates.json লোড
-    let affiliates = [];
-    if (fs.existsSync(affiliatesFilePath)) {
-      const affContent = fs.readFileSync(affiliatesFilePath, 'utf8');
-      affiliates = affContent ? JSON.parse(affContent) : [];
-      if (!Array.isArray(affiliates)) affiliates = [];
-    }
+    // 🎯 অ্যাফিলিয়েট খোঁজা
+    const affiliate = await db.collection('affiliates').findOne({ id: request.affiliate_id });
 
-    const affIndex = affiliates.findIndex(a => a.id === request.affiliate_id);
-
-    if (affIndex > -1) {
-      const affiliate = affiliates[affIndex];
-
+    if (affiliate) {
       if (status === 'Approved') {
-        // 🎯 paid_amount-এ যোগ
-        affiliates[affIndex].paid_amount = (affiliate.paid_amount || 0) + request.amount;
+        // 🎯 paid_amount বাড়ানো
+        const newPaidAmount = (affiliate.paid_amount || 0) + request.amount;
         
-        // 🎯 balance থেকে টাকা কাটা
-        affiliates[affIndex].balance = Math.max(0, (affiliate.balance || 0) - request.amount);
+        // 🎯 balance কমানো
+        const newBalance = Math.max(0, (affiliate.balance || 0) - request.amount);
         
-        // 🎯 withdrawals অ্যারেতে যোগ (যাতে dashboard-এ paid_amount সঠিক হয়)
-        if (!Array.isArray(affiliates[affIndex].withdrawals)) {
-          affiliates[affIndex].withdrawals = [];
-        }
-        affiliates[affIndex].withdrawals.push({
-          id: request.id,
+        // 🎯 withdrawals অ্যারেতে নতুন withdrawal যোগ
+        const newWithdrawal = {
+          id: request.id || Date.now(),
           amount: request.amount,
           method: request.method,
           account_number: request.account_number,
           status: 'Approved',
           processed_at: new Date().toISOString()
-        });
+        };
+
+        await db.collection('affiliates').updateOne(
+          { _id: affiliate._id },
+          {
+            $set: {
+              paid_amount: newPaidAmount,
+              balance: newBalance
+            },
+            $push: { withdrawals: newWithdrawal }
+          }
+        );
 
       } else if (status === 'Rejected') {
-        // 🎯 Reject হলে pending_payment-এ ফেরত (balance অপরিবর্তিত)
-        affiliates[affIndex].pending_payment = (affiliate.pending_payment || 0) + request.amount;
+        // 🎯 Reject হলে pending_payment-এ ফেরত
+        const newPendingPayment = (affiliate.pending_payment || 0) + request.amount;
+        
+        await db.collection('affiliates').updateOne(
+          { _id: affiliate._id },
+          { $set: { pending_payment: newPendingPayment } }
+        );
       }
     }
 
-    // 🎯 রিকোয়েস্ট আপডেট
-    requests[reqIndex].status = status;
-    requests[reqIndex].processed_at = new Date().toISOString();
+    // 🎯 রিকোয়েস্টের স্ট্যাটাস আপডেট
+    await db.collection('payment_requests').updateOne(
+      { _id: request._id },
+      {
+        $set: {
+          status: status,
+          processed_at: new Date().toISOString()
+        }
+      }
+    );
 
-    // 🎯 সেভ
-    fs.writeFileSync(paymentRequestsFilePath, JSON.stringify(requests, null, 2), 'utf8');
-    if (affIndex > -1) {
-      fs.writeFileSync(affiliatesFilePath, JSON.stringify(affiliates, null, 2), 'utf8');
-    }
+    // 🎯 আপডেটেড রিকোয়েস্ট রেসপন্স
+    const updatedRequest = await db.collection('payment_requests').findOne({ _id: request._id });
+    res.json({ success: true, request: updatedRequest });
 
-    res.json({ success: true, request: requests[reqIndex] });
   } catch (error) {
     console.log("Payment Request PATCH Error:", error);
     res.status(500).json({ error: error.message });
   }
 });
-
 // 🎯 ৪. অ্যাফিলিয়েটের পেমেন্ট হিস্ট্রি
-app.get("/affiliate/payment-history", (req, res) => {
+app.get("/affiliate/payment-history", async (req, res) => {
   try {
     const token = req.headers['x-affiliate-token'];
     if (!token) return res.status(401).json({ error: "Token missing" });
 
-    // 🎯 affiliates.json চেক
-    let affiliates = [];
-    if (fs.existsSync(affiliatesFilePath)) {
-      const affContent = fs.readFileSync(affiliatesFilePath, 'utf8');
-      affiliates = affContent ? JSON.parse(affContent) : [];
-      if (!Array.isArray(affiliates)) affiliates = [];
+    // 🎯 অ্যাফিলিয়েট খোঁজা
+    const affiliate = await db.collection('affiliates').findOne({ session_token: token });
+    
+    if (!affiliate) {
+      return res.status(401).json({ error: "Invalid token" });
     }
-
-    const affiliate = affiliates.find(a => a.session_token === token);
-    if (!affiliate) return res.status(401).json({ error: "Invalid token" });
+    
     if (Date.now() > affiliate.token_expiry) {
       return res.status(401).json({ error: "Session expired" });
     }
 
-    // 🎯 payment_requests.json চেক
-    const paymentRequestsFilePath = path.join(__dirname, 'payment_requests.json');
-    let requests = [];
-    if (fs.existsSync(paymentRequestsFilePath)) {
-      const reqContent = fs.readFileSync(paymentRequestsFilePath, 'utf8');
-      requests = reqContent ? JSON.parse(reqContent) : [];
-      if (!Array.isArray(requests)) requests = [];
-    }
+    // 🎯 এই অ্যাফিলিয়েটের পেমেন্ট রিকোয়েস্ট (নতুন আগে)
+    const myRequests = await db.collection('payment_requests')
+      .find({ affiliate_id: affiliate.id })
+      .sort({ requested_at: -1 })
+      .toArray();
 
-    // 🎯 শুধু এই অ্যাফিলিয়েটের রিকোয়েস্ট (নতুন আগে)
-    const myRequests = requests
-      .filter(r => r.affiliate_id === affiliate.id)
-      .slice()
-      .reverse();
-
+    // 🎯 রেসপন্স
     res.json({
       success: true,
       history: myRequests,
@@ -1148,190 +1117,177 @@ app.get("/affiliate/payment-history", (req, res) => {
   }
 });
 // 🎯 টোকেন যাচাই
-app.get("/affiliate/verify", (req, res) => {
+app.get("/affiliate/verify", async (req, res) => {
   try {
     const token = req.headers['x-affiliate-token'];
     if (!token) return res.status(401).json({ error: "Token missing" });
 
-    let affiliates = JSON.parse(fs.readFileSync(affiliatesFilePath, 'utf8'));
-    const affiliate = affiliates.find(a => a.session_token === token);
+    // 🎯 MongoDB থেকে অ্যাফিলিয়েট খোঁজা
+    const affiliate = await db.collection('affiliates').findOne({ 
+      session_token: token 
+    });
 
     if (!affiliate) {
       return res.status(401).json({ error: "Invalid token" });
     }
 
     if (Date.now() > affiliate.token_expiry) {
-      // 🎯 টোকেন এক্সপায়ার
       return res.status(401).json({ error: "Token expired" });
     }
 
-    res.status(200).json({ success: true, affiliate });
+    // 🎯 পাসওয়ার্ড বাদ দিয়ে রেসপন্স
+    const { password, ...safeAffiliate } = affiliate;
+
+    res.status(200).json({ 
+      success: true, 
+      affiliate: safeAffiliate 
+    });
 
   } catch (error) {
+    console.log("Affiliate Verify Error:", error);
     res.status(500).json({ error: error.message });
   }
-});
+});;
 // 🎯 অ্যাফিলিয়েট ড্যাশবোর্ড ডাটা
-app.get("/affiliate/dashboard", (req, res) => {
-    try {
-        const token = req.headers['x-affiliate-token'];
+app.get("/affiliate/dashboard", async (req, res) => {
+  try {
+    const token = req.headers['x-affiliate-token'];
 
-        if (!token) {
-            return res.status(401).json({ success: false, error: "Token missing" });
-        }
-
-        // ── Affiliate load (নিরাপদভাবে) ──
-        let affiliates = [];
-        if (fs.existsSync(affiliatesFilePath)) {
-            const content = fs.readFileSync(affiliatesFilePath, 'utf8');
-            affiliates = content ? JSON.parse(content) : [];
-            if (!Array.isArray(affiliates)) affiliates = [];
-        }
-
-        // 🎯 সরাসরি ইনডেক্স বের করে আপডেট করার জন্য
-        const affiliateIndex = affiliates.findIndex(a => a.session_token === token);
-
-        if (affiliateIndex === -1) {
-            return res.status(401).json({ success: false, error: "Invalid token" });
-        }
-
-        const affiliate = affiliates[affiliateIndex];
-
-        if (Date.now() > affiliate.token_expiry) {
-            return res.status(401).json({ success: false, error: "Session expired" });
-        }
-
-        // ── Orders load (নিরাপদভাবে) ──
-        let orders = [];
-        if (fs.existsSync(ordersFilePath)) {
-            const content = fs.readFileSync(ordersFilePath, 'utf8');
-            orders = content ? JSON.parse(content) : [];
-            if (!Array.isArray(orders)) orders = [];
-        }
-
-        // ── এই Affiliate-এর অর্ডার ──
-        const affiliateOrders = orders.filter(
-            o => o.affiliate_ref === affiliate.referral_code
-        );
-
-        // ── Counters ──
-        let totalOrders = 0, deliveredOrders = 0, pendingOrders = 0;
-        let cancelledOrders = 0, returnedOrders = 0;
-        let balance = 0, pendingPayment = 0;
-
-        // ── Commission calculator ──
-        function calculateCommission(order) {
-            let commission = 0;
-            if (!Array.isArray(order.items)) return 0;
-
-            order.items.forEach(item => {
-                // 🎯 item.id অথবা item.product_id দুটোই চেক করা হলো
-                const itemId = item.id || item.product_id;
-                const productLink = (affiliate.links || []).find(
-                    link => String(link.product_id) === String(itemId)
-                );
-                if (productLink) {
-                    const quantity = Number(item.quantity) || 1;
-                    const itemCommission = Number(productLink.commission) || 0;
-                    commission += itemCommission * quantity;
-                }
-            });
-            return commission;
-        }
-
-        // ── প্রতিটি অর্ডার প্রসেস ──
-        affiliateOrders.forEach(order => {
-            const status = String(order.status || '').trim().toLowerCase();
-            const commission = calculateCommission(order);
-
-            if (status === 'cancelled') { cancelledOrders++; return; }
-            if (status === 'returned') { returnedOrders++; return; }
-
-            totalOrders++;
-
-            if (status === 'delivered') {
-                balance += commission;
-                deliveredOrders++;
-            } else {
-                pendingPayment += commission;
-                pendingOrders++;
-            }
-        });
-
-        // ── Withdraw হিসাব ──
-        const withdrawals = Array.isArray(affiliate.withdrawals) ? affiliate.withdrawals : [];
-
-        // paid_amount = approve হওয়া withdraw গুলোর যোগফল
-        const paidAmount = withdrawals
-            .filter(w => String(w.status).toLowerCase() === 'approved')
-            .reduce((sum, w) => sum + (Number(w.amount) || 0), 0);
-
-        // 🎯 Total Earnings = মোট আয় (Balance + Withdraw)
-        const totalEarnings = balance + paidAmount;
-
-        // ── 🎯 Affiliate ডেটা আপডেট (সরাসরি ইনডেক্সে) ──
-        affiliates[affiliateIndex].total_earnings  = totalEarnings;
-        affiliates[affiliateIndex].pending_payment = pendingPayment;
-        affiliates[affiliateIndex].paid_amount     = paidAmount;
-        affiliates[affiliateIndex].balance         = balance; // 🎯 balance সেভ
-        affiliates[affiliateIndex].total_orders    = totalOrders;
-        affiliates[affiliateIndex].delivered_orders = deliveredOrders;
-        affiliates[affiliateIndex].pending_orders   = pendingOrders;
-        affiliates[affiliateIndex].cancelled_orders = cancelledOrders;
-        affiliates[affiliateIndex].returned_orders  = returnedOrders;
-
-        // ── ফাইলে সেভ (utf8 সহ) ──
-        fs.writeFileSync(affiliatesFilePath, JSON.stringify(affiliates, null, 2), 'utf8');
-
-        // ── Response ──
-        res.status(200).json({
-            success: true,
-            affiliate: {
-                id: affiliate.id,
-                name: affiliate.name,
-                email: affiliate.email,
-                phone: affiliate.phone,
-                referral_code: affiliate.referral_code,
-
-                total_earnings:   totalEarnings,
-                pending_amount:   pendingPayment,
-                balance:          balance,
-                paid_amount:      paidAmount,
-
-                total_orders:     totalOrders,
-                delivered_orders: deliveredOrders,
-                pending_orders:   pendingOrders,
-                cancelled_orders: cancelledOrders,
-                returned_orders:  returnedOrders
-            },
-            orders: affiliateOrders.slice(-10).reverse()
-        });
-
-    } catch (error) {
-        console.log("Affiliate Dashboard Error:", error);
-        res.status(500).json({ success: false, error: error.message });
+    if (!token) {
+      return res.status(401).json({ success: false, error: "Token missing" });
     }
+
+    // 🎯 অ্যাফিলিয়েট খোঁজা
+    const affiliate = await db.collection('affiliates').findOne({ session_token: token });
+
+    if (!affiliate) {
+      return res.status(401).json({ success: false, error: "Invalid token" });
+    }
+
+    if (Date.now() > affiliate.token_expiry) {
+      return res.status(401).json({ success: false, error: "Session expired" });
+    }
+
+    // 🎯 এই অ্যাফিলিয়েটের অর্ডার (নতুন আগে)
+    const affiliateOrders = await db.collection('orders')
+      .find({ affiliate_ref: affiliate.referral_code })
+      .sort({ received_at: -1 })
+      .toArray();
+
+    // 🎯 Counters
+    let totalOrders = 0, deliveredOrders = 0, pendingOrders = 0;
+    let cancelledOrders = 0, returnedOrders = 0;
+    let balance = 0, pendingPayment = 0;
+
+    // 🎯 Commission calculator
+    function calculateCommission(order) {
+      let commission = 0;
+      if (!Array.isArray(order.items)) return 0;
+      
+      order.items.forEach(item => {
+        const itemId = item.id || item.product_id;
+        const productLink = (affiliate.links || []).find(
+          link => String(link.product_id) === String(itemId)
+        );
+        if (productLink) {
+          const quantity = Number(item.quantity) || 1;
+          const itemCommission = Number(productLink.commission) || 0;
+          commission += itemCommission * quantity;
+        }
+      });
+      return commission;
+    }
+
+    // 🎯 প্রতিটি অর্ডার প্রসেস
+    affiliateOrders.forEach(order => {
+      const status = String(order.status || '').trim().toLowerCase();
+      const commission = calculateCommission(order);
+
+      if (status === 'cancelled') { cancelledOrders++; return; }
+      if (status === 'returned') { returnedOrders++; return; }
+
+      totalOrders++;
+
+      if (status === 'delivered') {
+        balance += commission;
+        deliveredOrders++;
+      } else {
+        pendingPayment += commission;
+        pendingOrders++;
+      }
+    });
+
+    // 🎯 Withdraw হিসাব
+    const withdrawals = Array.isArray(affiliate.withdrawals) ? affiliate.withdrawals : [];
+
+    const paidAmount = withdrawals
+      .filter(w => String(w.status).toLowerCase() === 'approved')
+      .reduce((sum, w) => sum + (Number(w.amount) || 0), 0);
+
+    // 🎯 Total Earnings = মোট আয় (Balance + Withdraw)
+    const totalEarnings = balance + paidAmount;
+
+    // 🎯 MongoDB-তে আপডেট
+    await db.collection('affiliates').updateOne(
+      { _id: affiliate._id },
+      {
+        $set: {
+          total_earnings: totalEarnings,
+          pending_payment: pendingPayment,
+          paid_amount: paidAmount,
+          balance: balance,
+          total_orders: totalOrders,
+          delivered_orders: deliveredOrders,
+          pending_orders: pendingOrders,
+          cancelled_orders: cancelledOrders,
+          returned_orders: returnedOrders
+        }
+      }
+    );
+
+    // 🎯 Response (শেষ ১০টি অর্ডার)
+    const recentOrders = affiliateOrders.slice(0, 10);
+
+    res.status(200).json({
+      success: true,
+      affiliate: {
+        id: affiliate.id,
+        name: affiliate.name,
+        email: affiliate.email,
+        phone: affiliate.phone,
+        referral_code: affiliate.referral_code,
+
+        total_earnings: totalEarnings,
+        pending_amount: pendingPayment,
+        balance: balance,
+        paid_amount: paidAmount,
+
+        total_orders: totalOrders,
+        delivered_orders: deliveredOrders,
+        pending_orders: pendingOrders,
+        cancelled_orders: cancelledOrders,
+        returned_orders: returnedOrders
+      },
+      orders: recentOrders
+    });
+
+  } catch (error) {
+    console.log("Affiliate Dashboard Error:", error);
+    res.status(500).json({ success: false, error: error.message });
+  }
 });
 // 🎯 ১. লিংক সেভ করা (অ্যাফিলিয়েটের ডাটার ভেতরে)
-app.post("/affiliate/save-link", (req, res) => {
+app.post("/affiliate/save-link", async (req, res) => {
   try {
     const token = req.headers['x-affiliate-token'];
     if (!token) return res.status(401).json({ error: "Token missing" });
 
-    // 🎯 নিরাপদে ফাইল পড়া
-    let affiliates = [];
-    if (fs.existsSync(affiliatesFilePath)) {
-      const content = fs.readFileSync(affiliatesFilePath, 'utf8');
-      affiliates = content ? JSON.parse(content) : [];
-      if (!Array.isArray(affiliates)) affiliates = [];
-    }
-
-    const affiliateIndex = affiliates.findIndex(a => a.session_token === token);
-    if (affiliateIndex === -1) {
+    // 🎯 অ্যাফিলিয়েট খোঁজা
+    const affiliate = await db.collection('affiliates').findOne({ session_token: token });
+    
+    if (!affiliate) {
       return res.status(401).json({ error: "Invalid token" });
     }
-
-    const affiliate = affiliates[affiliateIndex];
     if (Date.now() > affiliate.token_expiry) {
       return res.status(401).json({ error: "Session expired" });
     }
@@ -1341,26 +1297,22 @@ app.post("/affiliate/save-link", (req, res) => {
       return res.status(400).json({ error: "Missing data" });
     }
 
-    // 🎯 links অ্যারে না থাকলে তৈরি
-    if (!Array.isArray(affiliates[affiliateIndex].links)) {
-      affiliates[affiliateIndex].links = [];
-    }
-
-    // 🎯 ডুপ্লিকেট লিংক চেক
-    const existingIndex = affiliates[affiliateIndex].links.findIndex(
-        l => String(l.product_id) === String(product_id)
+    // 🎯 ডুপ্লিকেট লিংক চেক (একই product_id আগে থেকে আছে কিনা)
+    const existingLink = (affiliate.links || []).find(
+      l => String(l.product_id) === String(product_id)
     );
 
-    if (existingIndex > -1) {
+    if (existingLink) {
       return res.status(400).json({
-          error: "Link for this product already exists!",
-          link: affiliates[affiliateIndex].links[existingIndex]
+        error: "Link for this product already exists!",
+        link: existingLink
       });
     }
 
+    // 🎯 নতুন লিংক অবজেক্ট
     const newLink = {
       id: Date.now(),
-      product_id: String(product_id), // 🎯 স্ট্রিং হিসেবে রাখা ভালো
+      product_id: String(product_id),
       product_name: product_name || 'Unknown Product',
       product_price: Number(product_price) || 0,
       commission: Number(commission) || 0,
@@ -1368,10 +1320,12 @@ app.post("/affiliate/save-link", (req, res) => {
       created_at: new Date().toISOString()
     };
 
-    affiliates[affiliateIndex].links.push(newLink);
+    // 🎯 MongoDB-তে links অ্যারেতে নতুন লিংক যোগ ($push)
+    await db.collection('affiliates').updateOne(
+      { _id: affiliate._id },
+      { $push: { links: newLink } }
+    );
 
-    // 🎯 utf8 সহ সেভ
-    fs.writeFileSync(affiliatesFilePath, JSON.stringify(affiliates, null, 2), 'utf8');
     res.status(200).json({ success: true, link: newLink });
 
   } catch (error) {
@@ -1381,36 +1335,32 @@ app.post("/affiliate/save-link", (req, res) => {
 });
 // 🎯 ২. অ্যাফিলিয়েটের নিজের লিংকগুলো দেখা
 // 🎯 অ্যাফিলিয়েটের নিজের লিংকগুলো দেখা
-app.get("/affiliate/links", (req, res) => {
+app.get("/affiliate/links", async (req, res) => {
   try {
     const token = req.headers['x-affiliate-token'];
     if (!token) return res.status(401).json({ error: "Token missing" });
 
-    let affiliates = [];
-    if (fs.existsSync(affiliatesFilePath)) {
-      const content = fs.readFileSync(affiliatesFilePath, 'utf8');
-      affiliates = content ? JSON.parse(content) : [];
-      if (!Array.isArray(affiliates)) affiliates = [];
-    }
-
-    const affiliate = affiliates.find(a => a.session_token === token);
+    // 🎯 অ্যাফিলিয়েট খোঁজা
+    const affiliate = await db.collection('affiliates').findOne({ session_token: token });
+    
     if (!affiliate) return res.status(401).json({ error: "Invalid token" });
     if (Date.now() > affiliate.token_expiry) {
       return res.status(401).json({ error: "Session expired" });
     }
 
-    const myLinks = Array.isArray(affiliate.links) 
-                    ? affiliate.links.slice().reverse() 
-                    : [];
+    // 🎯 links অ্যারে রিভার্স করে নতুন আগে
+    const myLinks = Array.isArray(affiliate.links)
+      ? affiliate.links.slice().reverse()
+      : [];
 
     res.status(200).json({ success: true, links: myLinks });
+
   } catch (error) {
     console.log("Get Links Error:", error);
     res.status(500).json({ error: error.message });
   }
 });
-// 🎯 ৩. লিংক ডিলিট
-app.delete("/affiliate/link/:id", (req, res) => {
+app.delete("/affiliate/link/:id", async (req, res) => {
   try {
     const token = req.headers['x-affiliate-token'];
     if (!token) return res.status(401).json({ error: "Token missing" });
@@ -1420,33 +1370,30 @@ app.delete("/affiliate/link/:id", (req, res) => {
       return res.status(400).json({ error: "Invalid link ID" });
     }
 
-    let affiliates = [];
-    if (fs.existsSync(affiliatesFilePath)) {
-      const content = fs.readFileSync(affiliatesFilePath, 'utf8');
-      affiliates = content ? JSON.parse(content) : [];
-      if (!Array.isArray(affiliates)) affiliates = [];
-    }
-
-    const affiliateIndex = affiliates.findIndex(a => a.session_token === token);
-    if (affiliateIndex === -1) {
+    // 🎯 অ্যাফিলিয়েট খোঁজা
+    const affiliate = await db.collection('affiliates').findOne({ session_token: token });
+    
+    if (!affiliate) {
       return res.status(401).json({ error: "Invalid session" });
     }
 
-    if (!Array.isArray(affiliates[affiliateIndex].links)) {
-      affiliates[affiliateIndex].links = [];
-      return res.status(200).json({ success: true }); // কোনো লিংক নেই
+    // 🎯 links অ্যারে না থাকলে শুধু success
+    if (!Array.isArray(affiliate.links) || affiliate.links.length === 0) {
+      return res.status(200).json({ success: true });
     }
 
-    const initialLength = affiliates[affiliateIndex].links.length;
-    affiliates[affiliateIndex].links = affiliates[affiliateIndex].links.filter(
-        l => Number(l.id) !== linkId
-    );
-
-    if (affiliates[affiliateIndex].links.length === initialLength) {
+    // 🎯 linkId আছে কিনা চেক
+    const linkExists = affiliate.links.some(l => Number(l.id) === linkId);
+    if (!linkExists) {
       return res.status(404).json({ error: "Link not found" });
     }
 
-    fs.writeFileSync(affiliatesFilePath, JSON.stringify(affiliates, null, 2), 'utf8');
+    // 🎯 MongoDB থেকে লিংক রিমুভ ($pull)
+    await db.collection('affiliates').updateOne(
+      { _id: affiliate._id },
+      { $pull: { links: { id: linkId } } }
+    );
+
     res.status(200).json({ success: true });
 
   } catch (error) {
@@ -1455,25 +1402,17 @@ app.delete("/affiliate/link/:id", (req, res) => {
   }
 });
 // 🎯 পেমেন্ট রিকোয়েস্ট
-app.post("/affiliate/request-payment", (req, res) => {
+app.post("/affiliate/request-payment", async (req, res) => {
   try {
     const token = req.headers['x-affiliate-token'];
     if (!token) return res.status(401).json({ error: "Token missing" });
 
-    // 🎯 নিরাপদে ফাইল পড়া
-    let affiliates = [];
-    if (fs.existsSync(affiliatesFilePath)) {
-      const content = fs.readFileSync(affiliatesFilePath, 'utf8');
-      affiliates = content ? JSON.parse(content) : [];
-      if (!Array.isArray(affiliates)) affiliates = [];
-    }
-
-    const affiliateIndex = affiliates.findIndex(a => a.session_token === token);
-    if (affiliateIndex === -1) {
+    // 🎯 অ্যাফিলিয়েট খোঁজা
+    const affiliate = await db.collection('affiliates').findOne({ session_token: token });
+    
+    if (!affiliate) {
       return res.status(401).json({ error: "Invalid token" });
     }
-
-    const affiliate = affiliates[affiliateIndex];
     if (Date.now() > affiliate.token_expiry) {
       return res.status(401).json({ error: "Session expired" });
     }
@@ -1492,26 +1431,19 @@ app.post("/affiliate/request-payment", (req, res) => {
       return res.status(400).json({ error: "Account number is required" });
     }
 
-    // 🎯 payment_requests.json লোড
-    const paymentRequestsFilePath = path.join(__dirname, 'payment_requests.json');
-    let requests = [];
-    if (fs.existsSync(paymentRequestsFilePath)) {
-      const content = fs.readFileSync(paymentRequestsFilePath, 'utf8');
-      requests = content ? JSON.parse(content) : [];
-      if (!Array.isArray(requests)) requests = [];
-    }
-
     // 🎯 ইতিমধ্যে Pending রিকোয়েস্ট আছে কিনা চেক
-    const pendingRequest = requests.find(
-      r => r.affiliate_id === affiliate.id && r.status === 'Pending'
-    );
+    const pendingRequest = await db.collection('payment_requests').findOne({
+      affiliate_id: affiliate.id,
+      status: 'Pending'
+    });
+
     if (pendingRequest) {
-      return res.status(400).json({ 
-        error: `You already have a pending request of ৳${pendingRequest.amount}. Please wait for admin approval.` 
+      return res.status(400).json({
+        error: `You already have a pending request of ৳${pendingRequest.amount}. Please wait for admin approval.`
       });
     }
 
-    // 🎯 balance থেকে চেক (total_earnings নয়)
+    // 🎯 balance চেক
     const currentBalance = Number(affiliate.balance) || 0;
     if (reqAmount > currentBalance) {
       return res.status(400).json({
@@ -1533,23 +1465,28 @@ app.post("/affiliate/request-payment", (req, res) => {
       requested_at: new Date().toISOString()
     };
 
-    requests.push(newRequest);
-    fs.writeFileSync(paymentRequestsFilePath, JSON.stringify(requests, null, 2), 'utf8');
+    // 🎯 MongoDB-তে রিকোয়েস্ট সেভ
+    await db.collection('payment_requests').insertOne(newRequest);
 
-    // 🎯 balance থেকে amount কেটে নিন (total_earnings নয়)
-    affiliates[affiliateIndex].balance = currentBalance - reqAmount;
-    
-    // 🎯 pending_payment ট্র্যাক করতে চাইলে (ঐচ্ছিক)
-    affiliates[affiliateIndex].pending_withdraw = 
-      (Number(affiliate.pending_withdraw) || 0) + reqAmount;
+    // 🎯 balance কমিয়ে pending_withdraw বাড়ানো
+    const newBalance = currentBalance - reqAmount;
+    const newPendingWithdraw = (Number(affiliate.pending_withdraw) || 0) + reqAmount;
 
-    fs.writeFileSync(affiliatesFilePath, JSON.stringify(affiliates, null, 2), 'utf8');
+    await db.collection('affiliates').updateOne(
+      { _id: affiliate._id },
+      {
+        $set: {
+          balance: newBalance,
+          pending_withdraw: newPendingWithdraw
+        }
+      }
+    );
 
     res.status(200).json({
       success: true,
       message: `Withdraw request of ৳${reqAmount} submitted successfully`,
       request: newRequest,
-      new_balance: affiliates[affiliateIndex].balance
+      new_balance: newBalance
     });
 
   } catch (error) {
@@ -1557,6 +1494,11 @@ app.post("/affiliate/request-payment", (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
-
 app.use(express.static(__dirname));
-app.listen(3000);
+const PORT = process.env.PORT || 3000;
+
+connectDB().then(() => {
+    app.listen(PORT, () => {
+        console.log(`🚀 Server running on port ${PORT}`);
+    });
+});
