@@ -848,6 +848,49 @@ app.patch("/admin/orders/:orderId", async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
+// 🎯 অ্যাফিলিয়েট লগইন
+app.post("/affiliate/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ error: "Email and password required." });
+    }
+
+    // 🎯 MongoDB-তে অ্যাফিলিয়েট খোঁজা
+    const affiliate = await db.collection('affiliates').findOne({ email });
+
+    if (!affiliate || affiliate.password !== password) {
+      return res.status(401).json({ error: "Invalid email or password." });
+    }
+
+    // 🎯 নতুন টোকেন (৩ ঘণ্টা মেয়াদ)
+    const token = 'TOK-' + Math.random().toString(36).substring(2, 20).toUpperCase();
+    const tokenExpiry = Date.now() + (3 * 60 * 60 * 1000);
+
+    // 🎯 MongoDB-তে টোকেন আপডেট
+    await db.collection('affiliates').updateOne(
+      { _id: affiliate._id },
+      { $set: { session_token: token, token_expiry: tokenExpiry } }
+    );
+
+    res.status(200).json({
+      success: true,
+      token: token,
+      expiresAt: tokenExpiry,
+      affiliate: {
+        id: affiliate.id,
+        name: affiliate.name,
+        email: affiliate.email,
+        referral_code: affiliate.referral_code
+      }
+    });
+
+  } catch (error) {
+    console.log("Affiliate Login Error:", error);
+    res.status(500).json({ error: error.message });
+  }
+});
 app.post("/affiliate/register", async (req, res) => {
   try {
     const { name, email, phone, password } = req.body;
